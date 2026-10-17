@@ -11,6 +11,8 @@ import {
   GOAL_DEPTH,
   GOAL_TOP,
   GOAL_WIDTH,
+  MAX_DRAG,
+  MIN_DRAG,
   PENALTY_AREA,
   PIECE_RADIUS,
   POST_RADIUS,
@@ -276,12 +278,33 @@ function drawBall(ctx: Ctx, ball: Vec): void {
   ctx.stroke();
 }
 
+function rubberband(overshoot: number, dimension: number, constant = 0.55): number {
+  return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+}
+
 function drawDragLine(ctx: Ctx, aim: AimState): void {
+  const dx = aim.to.x - aim.from.x;
+  const dy = aim.to.y - aim.from.y;
+  const rawLen = Math.hypot(dx, dy);
+  if (rawLen < 1) return;
+
+  const effectiveLen =
+    rawLen > MAX_DRAG
+      ? MAX_DRAG + rubberband(rawLen - MAX_DRAG, MAX_DRAG)
+      : rawLen;
+  const endPoint: Vec = {
+    x: aim.from.x + (dx / rawLen) * effectiveLen,
+    y: aim.from.y + (dy / rawLen) * effectiveLen,
+  };
+
   ctx.save();
   ctx.setLineDash([4, 5]);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.strokeStyle =
+    rawLen < MIN_DRAG
+      ? 'rgba(255, 255, 255, 0.22)'
+      : 'rgba(255, 255, 255, 0.48)';
   ctx.lineWidth = 1.5;
-  line(ctx, aim.from, aim.to);
+  line(ctx, aim.from, endPoint);
   ctx.restore();
 }
 
@@ -289,7 +312,7 @@ function drawAimArrow(ctx: Ctx, aim: AimState): void {
   const dx = aim.from.x - aim.to.x;
   const dy = aim.from.y - aim.to.y;
   const len = Math.hypot(dx, dy);
-  if (len < 1) return;
+  if (len < MIN_DRAG) return;
   const ux = dx / len;
   const uy = dy / len;
 
