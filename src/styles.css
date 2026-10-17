@@ -68,44 +68,51 @@ body,
   -webkit-user-select: none;
 }
 
-/* Layout da partida (web): placar e botões em uma barra acima do campo, como o layout original */
+/* Layout da partida (web): placar e opções acima do campo, enquadrados com as linhas laterais do gramado (70..930 de 1000 = 86%) */
 .match-layout {
-  --board-w: min(calc(100vw - 32px), calc((var(--app-height) - 70px) * 1.5625));
-  display: grid;
-  grid-template-columns: minmax(0, max-content) auto 1fr auto;
-  grid-template-areas:
-    'title timer . controls'
-    'board board board board';
+  --board-w: min(calc(100vw - 32px), calc((var(--app-height) - 52px) * 1.5625));
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  column-gap: 16px;
-  row-gap: 8px;
   width: var(--board-w);
   max-width: 100%;
 }
 
-/* Wrappers sem caixa própria no web: os filhos entram direto na grade */
-.match-sidebar,
+.match-sidebar {
+  order: -1;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 86%;
+  margin-bottom: calc(var(--board-w) * -0.024);
+}
+
 .scoreboard {
-  display: contents;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 /* Título / Placar */
 .score-title {
-  grid-area: title;
   display: flex;
   justify-content: flex-start;
   align-items: center;
   flex-wrap: nowrap;
   gap: 10px;
-  min-width: 0;
   margin: 0;
   color: var(--accent);
-  font-size: clamp(0.82rem, 1.9vw, 1.35rem);
+  font-size: clamp(0.82rem, 1.65vw, 1.25rem);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   white-space: nowrap;
-  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .team {
@@ -113,8 +120,6 @@ body,
   padding-bottom: 2px;
   border-bottom: 2px solid transparent;
   transition: opacity 0.2s, border-color 0.2s;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .team-black {
@@ -150,10 +155,10 @@ body,
 
 /* Cronômetro */
 .timer-card {
-  grid-area: timer;
   display: flex;
   align-items: center;
-  font-size: clamp(0.82rem, 1.9vw, 1.35rem);
+  font-size: clamp(0.82rem, 1.65vw, 1.25rem);
+  flex-shrink: 0;
 }
 
 .match-timer {
@@ -198,7 +203,6 @@ body,
 
 /* Campo */
 .board {
-  grid-area: board;
   position: relative;
   width: var(--board-w);
   min-width: 260px;
@@ -207,9 +211,10 @@ body,
 
 /* Controles discretos */
 .controls {
-  grid-area: controls;
   display: flex;
+  align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 /* Mobile e telas pequenas: campo à esquerda e coluna lateral (placar, tempo e menu) à direita */
@@ -222,18 +227,30 @@ body,
       calc((var(--app-height) - 16px) * 1.5625)
     );
     display: flex;
+    flex-direction: row;
     align-items: stretch;
     gap: var(--layout-gap);
     width: auto;
   }
 
   .match-sidebar {
+    order: 0;
+    margin-bottom: 0;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
     gap: var(--layout-gap);
     width: var(--sidebar-w);
     min-height: 0;
     flex-shrink: 0;
+  }
+
+  .scoreboard {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--layout-gap);
+    flex: 0 0 auto;
   }
 
   /* Cartão base da coluna lateral */
