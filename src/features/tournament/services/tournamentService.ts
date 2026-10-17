@@ -10,19 +10,12 @@ function shuffle<T>(items: readonly T[]): T[] {
   return arr;
 }
 
-/**
- * Sorteia os 8 participantes do torneio garantindo que o time do jogador
- * esteja presente e que não haja clubes repetidos.
- */
 export function drawParticipants(playerTeamId: string): string[] {
   const others = CLUBS.map((c) => c.id).filter((id) => id !== playerTeamId);
   const pickedOthers = shuffle(others).slice(0, 7);
   return shuffle([playerTeamId, ...pickedOthers]);
 }
 
-/**
- * Gera os 7 confrontos do torneio (4 quartas, 2 semifinais e 1 final).
- */
 export function generateBracket(participantTeamIds: string[]): TournamentMatch[] {
   const quarterfinals: TournamentMatch[] = [0, 1, 2, 3].map((slot) => ({
     id: `qf-${slot + 1}`,
@@ -63,10 +56,6 @@ export function generateBracket(participantTeamIds: string[]): TournamentMatch[]
   return [...quarterfinals, ...semifinals, finalMatch];
 }
 
-/**
- * Simula o placar de uma partida eliminatória entre dois clubes da máquina.
- * Respeita o limite de GOALS_TO_WIN (3 gols) ou desempate nos pênaltis caso empatem.
- */
 export function simulateMatchResult(
   homeTeamId: string,
   awayTeamId: string,
@@ -77,8 +66,8 @@ export function simulateMatchResult(
   decidedByPenalties: boolean;
 } {
   const homeWins = Math.random() < 0.5;
-  const winnerGoals = Math.floor(Math.random() * GOALS_TO_WIN) + 1; // 1, 2 ou 3
-  const loserGoals = Math.floor(Math.random() * winnerGoals); // sempre menor que winnerGoals
+  const winnerGoals = Math.floor(Math.random() * GOALS_TO_WIN) + 1;
+  const loserGoals = Math.floor(Math.random() * winnerGoals);
   return {
     homeScore: homeWins ? winnerGoals : loserGoals,
     awayScore: homeWins ? loserGoals : winnerGoals,
@@ -87,9 +76,6 @@ export function simulateMatchResult(
   };
 }
 
-/**
- * Encaminha o vencedor de um confronto para a vaga correspondente na próxima fase.
- */
 export function advanceWinnerToNextPhase(
   matches: TournamentMatch[],
   completedMatch: TournamentMatch,
@@ -125,10 +111,6 @@ function isPlayerInMatch(match: TournamentMatch, playerTeamId: string): boolean 
   return match.homeTeamId === playerTeamId || match.awayTeamId === playerTeamId;
 }
 
-/**
- * Simula todas as partidas prontas (com os 2 times definidos e pendentes)
- * de uma determinada fase que NÃO envolvem o jogador (ou todas, se `includePlayer` for true).
- */
 export function simulatePhaseMatches(
   tournament: Tournament,
   phase: TournamentPhase,
@@ -170,10 +152,6 @@ export function simulatePhaseMatches(
   };
 }
 
-/**
- * Cria um novo torneio de 8 clubes e já simula os confrontos das quartas de final
- * que não envolvem o jogador.
- */
 export function createTournament(playerTeamId: string, playerKit: 1 | 2): Tournament {
   const participantTeamIds = drawParticipants(playerTeamId);
   const matches = generateBracket(participantTeamIds);
@@ -193,9 +171,6 @@ export function createTournament(playerTeamId: string, playerKit: 1 | 2): Tourna
   return simulatePhaseMatches(initial, 'quarterfinal', false);
 }
 
-/**
- * Retorna o próximo confronto pendente do jogador (se ele ainda estiver vivo no torneio).
- */
 export function getPlayerNextMatch(tournament: Tournament): TournamentMatch | null {
   if (tournament.eliminated || tournament.status === 'completed') return null;
   return (
@@ -209,9 +184,6 @@ export function getPlayerNextMatch(tournament: Tournament): TournamentMatch | nu
   );
 }
 
-/**
- * Registra o placar da partida jogada pelo usuário e atualiza o chaveamento.
- */
 export function recordPlayerMatchResult(
   tournament: Tournament,
   matchId: string,
@@ -264,8 +236,6 @@ export function recordPlayerMatchResult(
     status,
   };
 
-  // Se o jogador venceu nas quartas ou semifinal, simula os outros confrontos da fase seguinte
-  // que não envolvem o jogador, para deixar o chaveamento atualizado.
   if (playerWon && target.phase === 'quarterfinal') {
     updated = simulatePhaseMatches(updated, 'quarterfinal', false);
     updated = simulatePhaseMatches(updated, 'semifinal', false);
@@ -276,9 +246,6 @@ export function recordPlayerMatchResult(
   return updated;
 }
 
-/**
- * Simula todos os confrontos pendentes até definir o campeão (usado após eliminação).
- */
 export function simulateRemainingTournament(tournament: Tournament): Tournament {
   let next = { ...tournament };
   const phases: TournamentPhase[] = ['quarterfinal', 'semifinal', 'final'];
@@ -288,9 +255,6 @@ export function simulateRemainingTournament(tournament: Tournament): Tournament 
   return next;
 }
 
-/**
- * Escolhe automaticamente o uniforme do adversário (1 ou 2) para evitar conflito visual com o uniforme do jogador.
- */
 export function pickOpponentKit(
   playerTeamId: string,
   playerKit: 1 | 2,
@@ -340,13 +304,9 @@ export function getPlayerFinalStanding(tournament: Tournament): string {
   return 'Em disputa';
 }
 
-/**
- * Retorna a lista de confrontos vencidos pelo campeão em ordem (Quartas -> Semifinal -> Final).
- */
 export function getChampionPath(tournament: Tournament): TournamentMatch[] {
   if (!tournament.championTeamId) return [];
   return tournament.matches.filter(
     (m) => m.status === 'completed' && m.winnerTeamId === tournament.championTeamId,
   );
 }
-

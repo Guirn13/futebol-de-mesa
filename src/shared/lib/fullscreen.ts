@@ -34,7 +34,7 @@ export async function toggleDocumentFullscreen(): Promise<void> {
     } else {
       if (el.requestFullscreen) await el.requestFullscreen();
       else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
-      // Tenta travar em landscape quando suportado pelo navegador
+
       const orientation = (
         screen as Screen & { orientation?: { lock?: (o: string) => Promise<void> } }
       ).orientation;
@@ -43,7 +43,7 @@ export async function toggleDocumentFullscreen(): Promise<void> {
       }
     }
   } catch {
-    // Ignora caso o navegador bloqueie
+    return;
   }
 }
 
@@ -78,4 +78,3 @@ export function useFullscreen() {
     toggleFullscreen: toggleDocumentFullscreen,
   };
 }
-

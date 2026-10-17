@@ -39,26 +39,18 @@ interface PieceBody {
 }
 
 export interface StepResult {
-  /** Time que marcou o gol neste passo, se houver. */
   goalFor: Team | null;
-  /** Verdadeiro quando todos os corpos pararam e a jogada terminou. */
   settled: boolean;
 }
 
 const NO_EVENT: StepResult = { goalFor: null, settled: false };
 
-/*
- * Velocidades são expressas em "pixels por quadro de 60 FPS".
- * Como o motor roda com SUBSTEPS subpassos por quadro, a velocidade é
- * convertida para o deslocamento Verlet (position - positionPrev) de cada subpasso.
- */
-/** `positionPrev` existe em tempo de execução, mas não está nos tipos do Matter.js. */
-function prev(body: Matter.Body): Vec {
+function getVerletPreviousPosition(body: Matter.Body): Vec {
   return (body as Matter.Body & { positionPrev: Vec }).positionPrev;
 }
 
 function getVelocity(body: Matter.Body): Vec {
-  const p = prev(body);
+  const p = getVerletPreviousPosition(body);
   return {
     x: (body.position.x - p.x) * SUBSTEPS,
     y: (body.position.y - p.y) * SUBSTEPS,
@@ -66,7 +58,7 @@ function getVelocity(body: Matter.Body): Vec {
 }
 
 function setVelocity(body: Matter.Body, v: Vec): void {
-  const p = prev(body);
+  const p = getVerletPreviousPosition(body);
   p.x = body.position.x - v.x / SUBSTEPS;
   p.y = body.position.y - v.y / SUBSTEPS;
   body.velocity.x = v.x / SUBSTEPS;
@@ -78,7 +70,6 @@ function speedOf(body: Matter.Body): number {
   return Math.hypot(v.x, v.y);
 }
 
-/** Cria paredes laterais, linhas de fundo com abertura do gol, redes e traves. */
 function createBoundaries(): Matter.Body[] {
   const T = WALL_THICKNESS;
   const wall = { isStatic: true, restitution: WALL_RESTITUTION, friction: 0, label: 'wall' };
@@ -94,20 +85,17 @@ function createBoundaries(): Matter.Body[] {
     const lineX = side < 0 ? FIELD.left : FIELD.right;
     const wallX = lineX + (side * T) / 2;
 
-    // Linha de fundo acima e abaixo da abertura do gol.
     bodies.push(
       Bodies.rectangle(wallX, FIELD.top + segmentHeight / 2, T, segmentHeight, wall),
       Bodies.rectangle(wallX, GOAL_BOTTOM + segmentHeight / 2, T, segmentHeight, wall),
     );
 
-    // Rede: fundo e laterais do gol.
     bodies.push(
       Bodies.rectangle(lineX + side * (GOAL_DEPTH + T / 2), CENTER.y, T, GOAL_WIDTH + 2 * T, wall),
       Bodies.rectangle(lineX + (side * GOAL_DEPTH) / 2, GOAL_TOP - T / 2, GOAL_DEPTH, T, wall),
       Bodies.rectangle(lineX + (side * GOAL_DEPTH) / 2, GOAL_BOTTOM + T / 2, GOAL_DEPTH, T, wall),
     );
 
-    // Traves.
     bodies.push(
       Bodies.circle(lineX, GOAL_TOP, POST_RADIUS, { ...wall, label: 'post' }),
       Bodies.circle(lineX, GOAL_BOTTOM, POST_RADIUS, { ...wall, label: 'post' }),
@@ -117,10 +105,6 @@ function createBoundaries(): Matter.Body[] {
   return bodies;
 }
 
-/**
- * Correção de limites: se, por erro numérico, um corpo ultrapassar o campo
- * (ou a rede, quando estiver na abertura do gol), reposiciona e rebate.
- */
 function keepInBounds(body: Matter.Body, r: number): void {
   let { x, y } = body.position;
   const v = getVelocity(body);
@@ -166,12 +150,11 @@ function limitSpeed(body: Matter.Body, max: number): void {
   }
 }
 
-/** A bola precisa cruzar totalmente a linha do gol. */
 function detectGoal(ball: Matter.Body): Team | null {
   const { x, y } = ball.position;
   if (y < GOAL_TOP || y > GOAL_BOTTOM) return null;
-  if (x < FIELD.left - BALL_RADIUS) return 'blue'; // gol no lado do Preto
-  if (x > FIELD.right + BALL_RADIUS) return 'black'; // gol no lado do Azul
+  if (x < FIELD.left - BALL_RADIUS) return 'blue';
+  if (x > FIELD.right + BALL_RADIUS) return 'black';
   return null;
 }
 
@@ -219,13 +202,11 @@ export class PhysicsWorld {
     return this.moving;
   }
 
-  /** Define as formações dos dois times e reposiciona os corpos físicos no campo. */
   setFormations(formations: MatchFormations): void {
     this.formations = { ...formations };
     this.resetPositions();
   }
 
-  /** Reposiciona peças e bola para a saída de bola usando as formações selecionadas. */
   resetPositions(formations?: MatchFormations): void {
     if (formations) {
       this.formations = { ...formations };
@@ -245,7 +226,6 @@ export class PhysicsWorld {
     this.stillFrames = 0;
   }
 
-  /** Retorna a peça do time indicado sob o ponto, se houver. */
   pieceAt(point: Vec, team: Team, extraRadius = 0): string | null {
     let best: string | null = null;
     let bestDist = PIECE_RADIUS + PICK_TOLERANCE + extraRadius;
@@ -265,7 +245,6 @@ export class PhysicsWorld {
     return piece ? { x: piece.body.position.x, y: piece.body.position.y } : null;
   }
 
-  /** Aplica o chute (velocidade em px por quadro) e inicia a simulação. */
   shoot(id: string, velocity: Vec): void {
     if (this.moving) return;
     const piece = this.pieces.find((p) => p.id === id);
@@ -275,7 +254,6 @@ export class PhysicsWorld {
     this.stillFrames = 0;
   }
 
-  /** Avança um quadro de simulação. */
   step(): StepResult {
     if (!this.moving) return NO_EVENT;
 
@@ -323,4 +301,3 @@ export class PhysicsWorld {
     this.stillFrames = 0;
   }
 }
-

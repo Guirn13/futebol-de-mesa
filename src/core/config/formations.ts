@@ -7,9 +7,7 @@ export type PieceRole = 'goalkeeper' | 'defender' | 'midfielder' | 'striker';
 
 export interface FormationPosition {
   role: PieceRole;
-  /** Coordenada X normalizada (0 = linha de fundo própria, 1 = linha de fundo adversária). */
   x: number;
-  /** Coordenada Y normalizada (0 = lateral superior, 1 = lateral inferior). */
   y: number;
 }
 
@@ -110,10 +108,6 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
-/**
- * Converte as coordenadas normalizadas (0..1) de uma formação para posições reais
- * em pixels no campo do Matter.js / Canvas, espelhando automaticamente o time 'blue'.
- */
 export function resolveFormationPositions(formationId: FormationId, team: Team): Vec[] {
   const formation = getFormation(formationId);
   const minX = FIELD.left + PIECE_RADIUS + 4;
@@ -132,4 +126,3 @@ export function resolveFormationPositions(formationId: FormationId, team: Team):
     };
   });
 }
-

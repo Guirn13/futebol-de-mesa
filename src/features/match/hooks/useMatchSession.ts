@@ -122,7 +122,6 @@ export function useMatchSession({
 
   const handleShot = useCallback(() => setPhase('moving'), []);
 
-  // Verifica se o tempo regulamentar acabou quando uma jogada para ou no segundo 0.
   const evaluateTimeUp = useCallback(() => {
     if (remainingSecondsRef.current > 0 || isOvertimeRef.current) return false;
     const current = scoreRef.current;
@@ -136,14 +135,12 @@ export function useMatchSession({
     return false;
   }, [finishMatch]);
 
-  // A vez só muda quando todas as peças e a bola param.
   const handleSettled = useCallback(() => {
     if (evaluateTimeUp()) return;
     setCurrentTeam((t) => otherTeam(t));
     setPhase('aiming');
   }, [evaluateTimeUp]);
 
-  // Cronômetro regressivo de 5 minutos da partida.
   useEffect(() => {
     if (
       !isActiveScreen ||
@@ -177,7 +174,6 @@ export function useMatchSession({
     world,
   ]);
 
-  // Jogada automática da Máquina quando for a vez do Time 2 ('blue') em 'cpu' ou 'tournament'.
   const isCpuTurn = (mode === 'cpu' || mode === 'tournament') && currentTeam === 'blue';
 
   useEffect(() => {
@@ -221,14 +217,14 @@ export function useMatchSession({
       setScore(next);
       setLastScorer(scorer);
 
-      // Vitória ao atingir 3 gols, ou Gol de Ouro no Tempo Extra, ou se o tempo zerou durante o chute.
-      if (
-        next[scorer] >= GOALS_TO_WIN ||
-        isOvertimeRef.current ||
-        (remainingSecondsRef.current <= 0 && next.black !== next.blue)
-      ) {
+      const hasReachedGoalLimit = next[scorer] >= GOALS_TO_WIN;
+      const isGoldenGoal = isOvertimeRef.current;
+      const hasTimeExpiredWithWinner =
+        remainingSecondsRef.current <= 0 && next.black !== next.blue;
+
+      if (hasReachedGoalLimit || isGoldenGoal || hasTimeExpiredWithWinner) {
         const winningTeam: Team =
-          next[scorer] >= GOALS_TO_WIN || isOvertimeRef.current
+          hasReachedGoalLimit || isGoldenGoal
             ? scorer
             : next.black > next.blue
               ? 'black'
@@ -237,8 +233,9 @@ export function useMatchSession({
         return;
       }
 
-      // Se o tempo zerou exatamente no gol de empate, ativa o Tempo Extra após a saída.
-      if (remainingSecondsRef.current <= 0 && next.black === next.blue) {
+      const isTiedAtTimeExpiration =
+        remainingSecondsRef.current <= 0 && next.black === next.blue;
+      if (isTiedAtTimeExpiration) {
         isOvertimeRef.current = true;
         setIsOvertime(true);
       }
@@ -248,7 +245,6 @@ export function useMatchSession({
       goalTimer.current = window.setTimeout(() => {
         goalTimer.current = undefined;
         world.resetPositions();
-        // Quem sofreu o gol dá a saída.
         setCurrentTeam(otherTeam(scorer));
         setPhase('aiming');
       }, GOAL_PAUSE_MS);
@@ -277,4 +273,3 @@ export function useMatchSession({
     handleGoal,
   };
 }
-

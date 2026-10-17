@@ -18,7 +18,18 @@ export interface AIShot {
   velocity: Vec;
 }
 
-/** Verifica se há outra peça obstruindo o caminho reto entre `from` e `to`. */
+const ANGLE_NOISE_BY_DIFFICULTY: Record<AIDifficulty, number> = {
+  medium: 0.16,
+  hard: 0.07,
+  expert: 0.025,
+};
+
+const POWER_NOISE_BY_DIFFICULTY: Record<AIDifficulty, number> = {
+  medium: 0.12,
+  hard: 0.08,
+  expert: 0.04,
+};
+
 function isPathBlocked(from: Vec, to: Vec, pieces: PieceState[], ignoreId: string): boolean {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
@@ -39,11 +50,6 @@ function isPathBlocked(from: Vec, to: Vec, pieces: PieceState[], ignoreId: strin
   return false;
 }
 
-/**
- * Escolhe o ponto Y ideal no gol adversário:
- * Em dificuldades 'hard' e 'expert', analisa a posição das peças adversárias perto do gol
- * e mira no canto mais aberto.
- */
 function pickGoalTargetY(
   snapshot: WorldSnapshot,
   aiTeam: Team,
@@ -57,8 +63,7 @@ function pickGoalTargetY(
     return CENTER.y + (Math.random() - 0.5) * 2 * spread;
   }
 
-  // Candidatos de mira dentro da baliza (canto superior, centro-alto, centro, centro-baixo, canto inferior)
-  const candidates = [
+  const candidateTargetYs = [
     CENTER.y - goalHalf * 0.68,
     CENTER.y - goalHalf * 0.35,
     CENTER.y,
@@ -70,9 +75,9 @@ function pickGoalTargetY(
   let bestY = CENTER.y;
   let bestClearance = -Infinity;
 
-  for (const cy of candidates) {
+  for (const cy of candidateTargetYs) {
     const target: Vec = { x: targetGoalX, y: cy };
-    const blocked = isPathBlocked(snapshot.ball, target, opponents, '');
+    const isBlocked = isPathBlocked(snapshot.ball, target, opponents, '');
     let minKeeperDist = Infinity;
     for (const opp of opponents) {
       if (Math.abs(opp.x - targetGoalX) < 160) {
@@ -80,7 +85,7 @@ function pickGoalTargetY(
         if (d < minKeeperDist) minKeeperDist = d;
       }
     }
-    const score = (blocked ? -120 : 0) + minKeeperDist + (Math.random() - 0.5) * 8;
+    const score = (isBlocked ? -120 : 0) + minKeeperDist + (Math.random() - 0.5) * 8;
     if (score > bestClearance) {
       bestClearance = score;
       bestY = cy;
@@ -91,12 +96,6 @@ function pickGoalTargetY(
   return bestY + (Math.random() - 0.5) * jitter;
 }
 
-/**
- * Calcula a jogada da máquina de acordo com a dificuldade ('medium', 'hard' ou 'expert').
- * - 'medium' (Quartas de final / Amistoso): precisão moderada com leve desvio humano.
- * - 'hard' (Semifinal): mira no canto livre do goleiro, chutes mais fortes e menor margem de erro.
- * - 'expert' (Grande Final): precisão cirúrgica, potência máxima em finalizações e cobertura defensiva.
- */
 export function computeAIShot(
   snapshot: WorldSnapshot,
   aiTeam: Team = 'blue',
@@ -114,49 +113,47 @@ export function computeAIShot(
     y: pickGoalTargetY(snapshot, aiTeam, targetGoalX, difficulty),
   };
 
-  // Vetor da bola até o gol alvo.
-  const b2gX = targetGoal.x - ball.x;
-  const b2gY = targetGoal.y - ball.y;
-  const b2gLen = Math.hypot(b2gX, b2gY) || 1;
-  const b2gUx = b2gX / b2gLen;
-  const b2gUy = b2gY / b2gLen;
+  const ballToGoalX = targetGoal.x - ball.x;
+  const ballToGoalY = targetGoal.y - ball.y;
+  const ballToGoalLen = Math.hypot(ballToGoalX, ballToGoalY) || 1;
+  const ballToGoalUnitX = ballToGoalX / ballToGoalLen;
+  const ballToGoalUnitY = ballToGoalY / ballToGoalLen;
 
-  // Ponto de impacto ideal na bola para empurrá-la na direção do gol.
   const impactDist = PIECE_RADIUS + BALL_RADIUS - (difficulty === 'expert' ? 1 : 2);
-  const idealContact: Vec = {
-    x: ball.x - b2gUx * impactDist,
-    y: ball.y - b2gUy * impactDist,
+  const idealContactPoint: Vec = {
+    x: ball.x - ballToGoalUnitX * impactDist,
+    y: ball.y - ballToGoalUnitY * impactDist,
   };
 
-  const ballNearOwnGoal = Math.abs(ball.x - ownGoalX) < 220;
+  const isBallNearOwnGoal = Math.abs(ball.x - ownGoalX) < 220;
 
   let bestPiece = myPieces[0];
   let bestScore = -Infinity;
   let bestAimTarget: Vec = ball;
 
   for (const p of myPieces) {
-    const dx = idealContact.x - p.x;
-    const dy = idealContact.y - p.y;
+    const dx = idealContactPoint.x - p.x;
+    const dy = idealContactPoint.y - p.y;
     const dist = Math.hypot(dx, dy) || 1;
     const ux = dx / dist;
     const uy = dy / dist;
 
-    // Alinhamento entre a direção (peça -> ponto de contato) e (bola -> gol).
-    const alignment = ux * b2gUx + uy * b2gUy; // -1 a 1
-    const blockedToBall = isPathBlocked(p, idealContact, snapshot.pieces, p.id);
-    const blockedBallToGoal = isPathBlocked(ball, targetGoal, snapshot.pieces, p.id);
+    const alignment = ux * ballToGoalUnitX + uy * ballToGoalUnitY;
+    const isBlockedToBall = isPathBlocked(p, idealContactPoint, snapshot.pieces, p.id);
+    const isBlockedBallToGoal = isPathBlocked(ball, targetGoal, snapshot.pieces, p.id);
 
     const alignmentThreshold = difficulty === 'expert' ? 0.05 : 0.15;
-    const aimPoint = alignment > alignmentThreshold ? idealContact : ball;
+    const aimPoint = alignment > alignmentThreshold ? idealContactPoint : ball;
 
-    let score = alignment * (difficulty === 'expert' ? 165 : difficulty === 'hard' ? 140 : 120) - dist * 0.22;
-    if (blockedToBall) score -= difficulty === 'expert' ? 85 : 55;
-    if (!blockedBallToGoal && alignment > 0.35) {
+    let score =
+      alignment * (difficulty === 'expert' ? 165 : difficulty === 'hard' ? 140 : 120) -
+      dist * 0.22;
+    if (isBlockedToBall) score -= difficulty === 'expert' ? 85 : 55;
+    if (!isBlockedBallToGoal && alignment > 0.35) {
       score += difficulty === 'expert' ? 45 : difficulty === 'hard' ? 25 : 0;
     }
 
-    // Na dificuldade difícil/especialista, prioriza afastar o perigo quando a bola está na própria área.
-    if (difficulty !== 'medium' && ballNearOwnGoal && alignment > 0) {
+    if (difficulty !== 'medium' && isBallNearOwnGoal && alignment > 0) {
       score += 35;
     }
 
@@ -175,11 +172,7 @@ export function computeAIShot(
   const rawDist = Math.hypot(rawDx, rawDy) || 1;
   const baseAngle = Math.atan2(rawDy, rawDx);
 
-  // Desvio angular diminui conforme a fase avança:
-  // medium: ~ ±4.5° (0.16 rad) | hard: ~ ±2.0° (0.07 rad) | expert: ~ ±0.7° (0.025 rad)
-  const noiseRange =
-    difficulty === 'expert' ? 0.025 : difficulty === 'hard' ? 0.07 : 0.16;
-  const angleNoise = (Math.random() - 0.5) * noiseRange;
+  const angleNoise = (Math.random() - 0.5) * ANGLE_NOISE_BY_DIFFICULTY[difficulty];
   const finalAngle = baseAngle + angleNoise;
 
   const minPower = difficulty === 'expert' ? 0.68 : difficulty === 'hard' ? 0.6 : 0.52;
@@ -187,9 +180,7 @@ export function computeAIShot(
   const powerBoost = difficulty === 'expert' ? 0.44 : difficulty === 'hard' ? 0.38 : 0.32;
   const basePower = Math.min(maxPower, Math.max(minPower, rawDist / 360 + powerBoost));
 
-  const powerNoiseRange =
-    difficulty === 'expert' ? 0.04 : difficulty === 'hard' ? 0.08 : 0.12;
-  const powerNoise = (Math.random() - 0.5) * powerNoiseRange;
+  const powerNoise = (Math.random() - 0.5) * POWER_NOISE_BY_DIFFICULTY[difficulty];
   const speed = Math.min(1, Math.max(0.48, basePower + powerNoise)) * MAX_SHOT_SPEED;
 
   return {
@@ -200,4 +191,3 @@ export function computeAIShot(
     },
   };
 }
-

@@ -34,7 +34,6 @@ function computeAim(pieceId: string, from: Vec, to: Vec): AimState {
   return { pieceId, from, to, power: Math.min(len, MAX_DRAG) / MAX_DRAG };
 }
 
-/** Canvas do jogo: laço de simulação/desenho e controle pelo ponteiro. */
 export function GameCanvas(props: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const propsRef = useRef(props);
@@ -45,7 +44,6 @@ export function GameCanvas(props: GameCanvasProps) {
     propsRef.current = props;
   });
 
-  // Laço principal: passo fixo de física + desenho a cada quadro.
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -92,7 +90,6 @@ export function GameCanvas(props: GameCanvasProps) {
     return () => cancelAnimationFrame(raf);
   }, [props.world]);
 
-  // Limpa mira/hover quando a jogada não está mais em fase de mira.
   useEffect(() => {
     if (props.phase !== 'aiming') {
       aimRef.current = null;
@@ -185,4 +182,3 @@ export function GameCanvas(props: GameCanvasProps) {
     />
   );
 }
-

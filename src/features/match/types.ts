@@ -10,11 +10,8 @@ export interface PieceState {
 
 export interface AimState {
   pieceId: string;
-  /** Centro da peça selecionada. */
   from: Vec;
-  /** Posição atual do ponteiro. */
   to: Vec;
-  /** Força normalizada (0 a 1). */
   power: number;
 }
 
@@ -30,4 +27,3 @@ export interface DrawState extends WorldSnapshot {
   phase: Phase;
   kits: Record<Team, KitDesign>;
 }
-

@@ -1,7 +1,5 @@
-/**
- * Inicializa proteções de gestos mobile (bloqueia zoom por pinça e duplo-toque)
- * e sincroniza a altura real da viewport (--app-height / --vv-top).
- */
+const DOUBLE_TAP_THRESHOLD_MS = 300;
+
 export function setupViewportAndTouchLock(): void {
   document.addEventListener(
     'gesturestart',
@@ -34,7 +32,7 @@ export function setupViewportAndTouchLock(): void {
     'touchend',
     (e) => {
       const now = Date.now();
-      if (now - lastTouchEnd <= 300) {
+      if (now - lastTouchEnd <= DOUBLE_TAP_THRESHOLD_MS) {
         e.preventDefault();
       }
       lastTouchEnd = now;
@@ -56,4 +54,3 @@ export function setupViewportAndTouchLock(): void {
   window.visualViewport?.addEventListener('resize', syncViewportHeight);
   window.visualViewport?.addEventListener('scroll', syncViewportHeight);
 }
-
