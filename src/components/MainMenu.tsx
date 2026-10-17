@@ -115,33 +115,6 @@ function IconPlay() {
   );
 }
 
-function IconBall() {
-  return (
-    <svg
-      className="icon icon-ball"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <polygon
-        points="12 7.2 16.3 10.3 14.7 15.4 9.3 15.4 7.7 10.3"
-        fill="currentColor"
-        stroke="none"
-      />
-      <line x1="12" y1="7.2" x2="12" y2="2" />
-      <line x1="16.3" y1="10.3" x2="21.5" y2="8.5" />
-      <line x1="14.7" y1="15.4" x2="18.2" y2="20.1" />
-      <line x1="9.3" y1="15.4" x2="5.8" y2="20.1" />
-      <line x1="7.7" y1="10.3" x2="2.5" y2="8.5" />
-    </svg>
-  );
-}
-
 function KitBadge({
   kit,
   size = "md",
