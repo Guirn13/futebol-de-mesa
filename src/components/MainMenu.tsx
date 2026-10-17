@@ -284,6 +284,28 @@ function TeamSelectorCard({
   );
 }
 
+function IconTrophy() {
+  return (
+    <svg
+      className="icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+      <path d="M4 22h16" />
+      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+    </svg>
+  );
+}
+
 export function MainMenu({
   mode,
   onModeChange,
@@ -295,33 +317,57 @@ export function MainMenu({
 }: MainMenuProps) {
   const club1 = getClub(selections.black.clubId);
   const club2 = getClub(selections.blue.clubId);
+  const isTournament = mode === "tournament";
 
   return (
     <div className="menu">
       <div className="menu-header">
-        <div className="menu-matchup">
-          <div className="matchup-side matchup-left">
-            <KitBadge kit={club1.kits[selections.black.kit]} size="lg" />
-            <span className="team-black">
-              <span className="name-full">{club1.name}</span>
-              <span className="name-short">{club1.shortName}</span>
-            </span>
-          </div>
-          <span className="matchup-vs">
-            <span>VS</span>
-          </span>
-          <div className="matchup-side matchup-right">
-            <span className="team-blue">
-              <span className="name-full">{club2.name}</span>
-              <span className="name-short">{club2.shortName}</span>
-            </span>
-            <KitBadge kit={club2.kits[selections.blue.kit]} size="lg" />
-          </div>
-        </div>
-        <p className="menu-subtitle">
-          Arraste para trás para mirar e solte para chutar · Primeiro a{" "}
-          {GOALS_TO_WIN} gols vence
-        </p>
+        {isTournament ? (
+          <>
+            <div className="menu-matchup">
+              <div className="matchup-side matchup-left">
+                <KitBadge kit={club1.kits[selections.black.kit]} size="lg" />
+                <span className="team-black">
+                  <span className="name-full">{club1.name}</span>
+                  <span className="name-short">{club1.shortName}</span>
+                </span>
+              </div>
+              <span className="matchup-vs">
+                <IconTrophy />
+                <span>COPA DE BOTÃO</span>
+              </span>
+            </div>
+            <p className="menu-subtitle">
+              Mata-mata com 8 equipes · Escolha seu clube e enfrente 7 adversários sorteados rumo ao título
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="menu-matchup">
+              <div className="matchup-side matchup-left">
+                <KitBadge kit={club1.kits[selections.black.kit]} size="lg" />
+                <span className="team-black">
+                  <span className="name-full">{club1.name}</span>
+                  <span className="name-short">{club1.shortName}</span>
+                </span>
+              </div>
+              <span className="matchup-vs">
+                <span>VS</span>
+              </span>
+              <div className="matchup-side matchup-right">
+                <span className="team-blue">
+                  <span className="name-full">{club2.name}</span>
+                  <span className="name-short">{club2.shortName}</span>
+                </span>
+                <KitBadge kit={club2.kits[selections.blue.kit]} size="lg" />
+              </div>
+            </div>
+            <p className="menu-subtitle">
+              Arraste para trás para mirar e solte para chutar · Primeiro a{" "}
+              {GOALS_TO_WIN} gols vence
+            </p>
+          </>
+        )}
       </div>
 
       <div className="mode-toggle" role="group" aria-label="Modo de jogo">
@@ -341,30 +387,53 @@ export function MainMenu({
           <IconCpu />
           <span>Contra a Máquina (Médio)</span>
         </button>
+        <button
+          type="button"
+          className={`mode-btn ${mode === "tournament" ? "is-selected" : ""}`}
+          onClick={() => onModeChange("tournament")}
+        >
+          <IconTrophy />
+          <span>Torneio</span>
+        </button>
       </div>
 
-      <div className="selectors-row">
-        <TeamSelectorCard
-          sideLabel="Jogador 1"
-          sideClass="team-black"
-          selection={selections.black}
-          formationId={formations.black}
-          disabledClubId={selections.blue.clubId}
-          onSelect={(next) => onChange("black", next)}
-          onOpenFormation={() => onOpenFormationModal("black")}
-        />
-        <TeamSelectorCard
-          sideLabel={mode === "cpu" ? "Máquina" : "Jogador 2"}
-          badgeText={mode === "cpu" ? "Nível Médio" : undefined}
-          isCpu={mode === "cpu"}
-          sideClass="team-blue"
-          selection={selections.blue}
-          formationId={formations.blue}
-          disabledClubId={selections.black.clubId}
-          onSelect={(next) => onChange("blue", next)}
-          onOpenFormation={() => onOpenFormationModal("blue")}
-        />
-      </div>
+      {isTournament ? (
+        <div className="selectors-row is-single-selector">
+          <TeamSelectorCard
+            sideLabel="Seu Time no Torneio"
+            badgeText="8 clubes · Eliminatório"
+            sideClass="team-black"
+            selection={selections.black}
+            formationId={formations.black}
+            disabledClubId=""
+            onSelect={(next) => onChange("black", next)}
+            onOpenFormation={() => onOpenFormationModal("black")}
+          />
+        </div>
+      ) : (
+        <div className="selectors-row">
+          <TeamSelectorCard
+            sideLabel="Jogador 1"
+            sideClass="team-black"
+            selection={selections.black}
+            formationId={formations.black}
+            disabledClubId={selections.blue.clubId}
+            onSelect={(next) => onChange("black", next)}
+            onOpenFormation={() => onOpenFormationModal("black")}
+          />
+          <TeamSelectorCard
+            sideLabel={mode === "cpu" ? "Máquina" : "Jogador 2"}
+            badgeText={mode === "cpu" ? "Nível Médio" : undefined}
+            isCpu={mode === "cpu"}
+            sideClass="team-blue"
+            selection={selections.blue}
+            formationId={formations.blue}
+            disabledClubId={selections.black.clubId}
+            onSelect={(next) => onChange("blue", next)}
+            onOpenFormation={() => onOpenFormationModal("blue")}
+          />
+        </div>
+      )}
 
       <div className="setup-actions">
         <button
@@ -380,8 +449,8 @@ export function MainMenu({
           className="btn btn-primary btn-large btn-start"
           onClick={onStart}
         >
-          <IconPlay />
-          <span>Iniciar Partida</span>
+          {isTournament ? <IconTrophy /> : <IconPlay />}
+          <span>{isTournament ? "Sortear e Iniciar Torneio" : "Iniciar Partida"}</span>
         </button>
       </div>
     </div>

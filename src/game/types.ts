@@ -1,7 +1,7 @@
 export type Team = 'black' | 'blue';
 
-/** Modo de jogo: 2 jogadores locais ('pvp') ou contra a máquina ('cpu'). */
-export type GameMode = 'pvp' | 'cpu';
+/** Modo de jogo: 2 jogadores locais ('pvp'), contra a máquina ('cpu') ou mata-mata ('tournament'). */
+export type GameMode = 'pvp' | 'cpu' | 'tournament';
 
 /** Fase da partida. */
 export type Phase = 'aiming' | 'moving' | 'goal' | 'over';

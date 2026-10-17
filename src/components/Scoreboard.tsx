@@ -14,8 +14,9 @@ export function Scoreboard({ score, currentTeam, phase, mode, selections }: Scor
   const showScore = score.black > 0 || score.blue > 0;
   const clubBlack = getClub(selections.black.clubId);
   const clubBlue = getClub(selections.blue.clubId);
-  const blueFull = mode === 'cpu' ? `${clubBlue.name} (CPU)` : clubBlue.name;
-  const blueShort = mode === 'cpu' ? `${clubBlue.shortName} (CPU)` : clubBlue.shortName;
+  const isVsCpu = mode === 'cpu' || mode === 'tournament';
+  const blueFull = isVsCpu ? `${clubBlue.name} (CPU)` : clubBlue.name;
+  const blueShort = isVsCpu ? `${clubBlue.shortName} (CPU)` : clubBlue.shortName;
 
   return (
     <header className="scoreboard">

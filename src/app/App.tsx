@@ -9,6 +9,16 @@ import {
 } from '../components/GameControls';
 import { MainMenu } from '../components/MainMenu';
 import { Scoreboard } from '../components/Scoreboard';
+import { TournamentBracket } from '../components/tournament/TournamentBracket';
+import { TournamentChampion } from '../components/tournament/TournamentChampion';
+import {
+  createTournament,
+  getPlayerNextMatch,
+  pickOpponentKit,
+  recordPlayerMatchResult,
+  simulateRemainingTournament,
+} from '../features/tournament/tournamentService';
+import type { Tournament } from '../features/tournament/types';
 import { computeMediumAIShot } from '../game/ai';
 import {
   DEFAULT_SELECTIONS,
@@ -31,7 +41,7 @@ const EMPTY_SCORE: Score = { black: 0, blue: 0 };
 const CPU_THINK_MS = 650;
 
 export default function App() {
-  const [screen, setScreen] = useState<'menu' | 'game'>('menu');
+  const [screen, setScreen] = useState<'menu' | 'bracket' | 'champion' | 'game'>('menu');
   const [mode, setMode] = useState<GameMode>('pvp');
   const [phase, setPhase] = useState<Phase>('aiming');
   const [score, setScore] = useState<Score>(EMPTY_SCORE);
@@ -42,6 +52,10 @@ export default function App() {
   const [formations, setFormations] = useState<MatchFormations>(DEFAULT_FORMATIONS);
   const [formationModalOpen, setFormationModalOpen] = useState(false);
   const [formationTargetTeam, setFormationTargetTeam] = useState<Team | null>(null);
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+
+  const [tournament, setTournament] = useState<Tournament | null>(null);
+  const activeTournamentMatchId = useRef<string | null>(null);
 
   const [world] = useState(() => new PhysicsWorld(DEFAULT_FORMATIONS));
   const scoreRef = useRef<Score>(EMPTY_SCORE);
@@ -69,18 +83,23 @@ export default function App() {
 
   useEffect(() => clearTimers, [clearTimers]);
 
-  const handleSelectTeam = useCallback((team: Team, next: TeamSelection) => {
-    setSelections((prev) => {
-      const opponent = otherTeam(team);
-      if (prev[opponent].clubId === next.clubId) return prev;
-      return { ...prev, [team]: next };
-    });
-  }, []);
+  const handleSelectTeam = useCallback(
+    (team: Team, next: TeamSelection) => {
+      setSelections((prev) => {
+        if (mode !== 'tournament') {
+          const opponent = otherTeam(team);
+          if (prev[opponent].clubId === next.clubId) return prev;
+        }
+        return { ...prev, [team]: next };
+      });
+    },
+    [mode],
+  );
 
   const handleModeChange = useCallback(
     (nextMode: GameMode) => {
       setMode(nextMode);
-      if (nextMode === 'cpu') {
+      if (nextMode === 'cpu' || nextMode === 'tournament') {
         setFormations((prev) => {
           const next = { ...prev, blue: DEFAULT_FORMATIONS.blue };
           world.resetPositions(next);
@@ -93,7 +112,7 @@ export default function App() {
 
   const handleSelectFormation = useCallback(
     (team: Team, formationId: FormationId) => {
-      if (mode === 'cpu' && team === 'blue') return;
+      if ((mode === 'cpu' || mode === 'tournament') && team === 'blue') return;
       setFormations((prev) => {
         const next = { ...prev, [team]: formationId };
         if (!world.isMoving && scoreRef.current.black === 0 && scoreRef.current.blue === 0) {
@@ -107,8 +126,10 @@ export default function App() {
 
   const openFormationModal = useCallback(
     (team?: Team) => {
-      if (mode === 'cpu' && team === 'blue') return;
-      setFormationTargetTeam(mode === 'cpu' ? 'black' : (team ?? null));
+      if ((mode === 'cpu' || mode === 'tournament') && team === 'blue') return;
+      setFormationTargetTeam(
+        mode === 'cpu' || mode === 'tournament' ? 'black' : (team ?? null),
+      );
       setFormationModalOpen(true);
     },
     [mode],
@@ -129,7 +150,19 @@ export default function App() {
     setPhase('aiming');
   }, [clearTimers, formations, world]);
 
+  const startNewTournament = useCallback(() => {
+    clearTimers();
+    const created = createTournament(selections.black.clubId, selections.black.kit);
+    setTournament(created);
+    activeTournamentMatchId.current = null;
+    setScreen('bracket');
+  }, [clearTimers, selections.black]);
+
   const startGame = () => {
+    if (mode === 'tournament') {
+      startNewTournament();
+      return;
+    }
     if (
       window.matchMedia('(max-width: 960px)').matches &&
       canUseFullscreen() &&
@@ -141,10 +174,103 @@ export default function App() {
     setScreen('game');
   };
 
+  const startTournamentMatch = useCallback(() => {
+    if (!tournament) return;
+    const nextMatch = getPlayerNextMatch(tournament);
+    if (!nextMatch || !nextMatch.homeTeamId || !nextMatch.awayTeamId) return;
+
+    const opponentId =
+      nextMatch.homeTeamId === tournament.playerTeamId
+        ? nextMatch.awayTeamId
+        : nextMatch.homeTeamId;
+    const oppKit = pickOpponentKit(
+      tournament.playerTeamId,
+      tournament.playerKit,
+      opponentId,
+    );
+
+    if (
+      window.matchMedia('(max-width: 960px)').matches &&
+      canUseFullscreen() &&
+      !isDocumentFullscreen()
+    ) {
+      void toggleDocumentFullscreen();
+    }
+
+    setSelections({
+      black: { clubId: tournament.playerTeamId, kit: tournament.playerKit },
+      blue: { clubId: opponentId, kit: oppKit },
+    });
+
+    const matchFormations: MatchFormations = {
+      black: formations.black,
+      blue: DEFAULT_FORMATIONS.blue,
+    };
+    setFormations(matchFormations);
+
+    activeTournamentMatchId.current = nextMatch.id;
+    clearTimers();
+    world.resetPositions(matchFormations);
+    scoreRef.current = EMPTY_SCORE;
+    setScore(EMPTY_SCORE);
+    setCurrentTeam(FIRST_TEAM);
+    setLastScorer(null);
+    setWinner(null);
+    setPhase('aiming');
+    setScreen('game');
+  }, [clearTimers, formations.black, tournament, world]);
+
+  const handleSimulateRemainingTournament = useCallback(() => {
+    setTournament((prev) => (prev ? simulateRemainingTournament(prev) : null));
+  }, []);
+
   const backToMenu = () => {
     clearTimers();
+    setConfirmLeaveOpen(false);
+    activeTournamentMatchId.current = null;
     world.resetPositions(formations);
     setScreen('menu');
+  };
+
+  const handleRequestMenuFromGame = () => {
+    if (phase === 'over') {
+      if (mode === 'tournament') {
+        returnToBracket();
+      } else {
+        backToMenu();
+      }
+      return;
+    }
+    setConfirmLeaveOpen(true);
+  };
+
+  const handleConfirmForfeit = () => {
+    clearTimers();
+    setConfirmLeaveOpen(false);
+    if (mode === 'tournament' && activeTournamentMatchId.current) {
+      const matchId = activeTournamentMatchId.current;
+      activeTournamentMatchId.current = null;
+      const playerGoals = Math.min(scoreRef.current.black, GOALS_TO_WIN - 1);
+      setTournament((prev) =>
+        prev ? recordPlayerMatchResult(prev, matchId, playerGoals, GOALS_TO_WIN) : null,
+      );
+      world.resetPositions(formations);
+      setScreen('bracket');
+      return;
+    }
+    backToMenu();
+  };
+
+  const returnToBracket = () => {
+    clearTimers();
+    setConfirmLeaveOpen(false);
+    activeTournamentMatchId.current = null;
+    world.resetPositions(formations);
+    if (tournament?.status === 'completed' && tournament.championTeamId === tournament.playerTeamId) {
+      setScreen('champion');
+    } else {
+      setScreen('bracket');
+    }
   };
 
   const handleShot = useCallback(() => setPhase('moving'), []);
@@ -155,11 +281,19 @@ export default function App() {
     setPhase('aiming');
   }, []);
 
-  // Jogada automática da Máquina (dificuldade média) quando for a vez do Time 2 ('blue').
-  const isCpuTurn = mode === 'cpu' && currentTeam === 'blue';
+  // Jogada automática da Máquina quando for a vez do Time 2 ('blue') em 'cpu' ou 'tournament'.
+  const isCpuTurn = (mode === 'cpu' || mode === 'tournament') && currentTeam === 'blue';
 
   useEffect(() => {
-    if (screen !== 'game' || phase !== 'aiming' || !isCpuTurn || formationModalOpen) return;
+    if (
+      screen !== 'game' ||
+      phase !== 'aiming' ||
+      !isCpuTurn ||
+      formationModalOpen ||
+      confirmLeaveOpen
+    ) {
+      return;
+    }
 
     cpuTimer.current = window.setTimeout(() => {
       cpuTimer.current = undefined;
@@ -176,7 +310,7 @@ export default function App() {
         cpuTimer.current = undefined;
       }
     };
-  }, [screen, phase, isCpuTurn, formationModalOpen, world]);
+  }, [screen, phase, isCpuTurn, formationModalOpen, confirmLeaveOpen, world]);
 
   const handleGoal = useCallback(
     (scorer: Team) => {
@@ -188,6 +322,14 @@ export default function App() {
       if (next[scorer] >= GOALS_TO_WIN) {
         setWinner(scorer);
         setPhase('over');
+
+        if (mode === 'tournament' && activeTournamentMatchId.current) {
+          const matchId = activeTournamentMatchId.current;
+          activeTournamentMatchId.current = null;
+          setTournament((prev) =>
+            prev ? recordPlayerMatchResult(prev, matchId, next.black, next.blue) : null,
+          );
+        }
         return;
       }
 
@@ -201,7 +343,7 @@ export default function App() {
         setPhase('aiming');
       }, GOAL_PAUSE_MS);
     },
-    [clearTimers, world],
+    [clearTimers, mode, world],
   );
 
   if (screen === 'menu') {
@@ -229,6 +371,45 @@ export default function App() {
     );
   }
 
+  if (screen === 'bracket' && tournament) {
+    return (
+      <main className="app">
+        <TournamentBracket
+          tournament={tournament}
+          playerFormation={formations.black}
+          onPlayNextMatch={startTournamentMatch}
+          onSimulateRemaining={handleSimulateRemainingTournament}
+          onOpenFormationModal={() => openFormationModal('black')}
+          onOpenChampionScreen={() => setScreen('champion')}
+          onNewTournament={startNewTournament}
+          onBackToMenu={backToMenu}
+        />
+        <FormationModal
+          isOpen={formationModalOpen}
+          mode={mode}
+          selections={selections}
+          formations={formations}
+          targetTeam="black"
+          onSelectFormation={handleSelectFormation}
+          onClose={closeFormationModal}
+        />
+      </main>
+    );
+  }
+
+  if (screen === 'champion' && tournament) {
+    return (
+      <main className="app">
+        <TournamentChampion
+          tournament={tournament}
+          onNewTournament={startNewTournament}
+          onViewBracket={() => setScreen('bracket')}
+          onBackToMenu={backToMenu}
+        />
+      </main>
+    );
+  }
+
   return (
     <main className="app app-game">
       <div className="rotate-prompt" aria-hidden="true">
@@ -249,9 +430,9 @@ export default function App() {
           selections={selections}
         />
         <GameControls
+          isTournament={mode === 'tournament'}
           onNewMatch={newMatch}
-          onSetup={() => openFormationModal()}
-          onMenu={backToMenu}
+          onMenu={handleRequestMenuFromGame}
         />
       </div>
 
@@ -283,18 +464,69 @@ export default function App() {
               <p>
                 {score.black} × {score.blue}
               </p>
-              <div className="overlay-actions">
-                <button className="btn btn-primary btn-large" onClick={newMatch}>
-                  Nova partida
-                </button>
-                <button className="btn btn-large" onClick={() => openFormationModal()}>
-                  Escalação
-                </button>
-              </div>
+              {mode === 'tournament' ? (
+                <div className="overlay-actions">
+                  <button
+                    className="btn btn-primary btn-large"
+                    onClick={returnToBracket}
+                  >
+                    {tournament?.status === 'completed' &&
+                    tournament.championTeamId === tournament.playerTeamId
+                      ? 'Ver Tela de Campeão'
+                      : 'Voltar ao Chaveamento'}
+                  </button>
+                </div>
+              ) : (
+                <div className="overlay-actions">
+                  <button className="btn btn-primary btn-large" onClick={newMatch}>
+                    Nova partida
+                  </button>
+                  <button className="btn btn-large" onClick={() => openFormationModal()}>
+                    Escalação
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
       </div>
+
+      {confirmLeaveOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirmar saída da partida"
+          onClick={() => setConfirmLeaveOpen(false)}
+        >
+          <div className="modal-card confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title">
+                <h2>Abandonar partida?</h2>
+              </div>
+            </div>
+            <p className="confirm-modal-text">
+              Se voltar ao menu agora, você perderá a partida. Deseja confirmar?
+            </p>
+            <div className="overlay-actions">
+              <button
+                type="button"
+                className="btn btn-large"
+                onClick={() => setConfirmLeaveOpen(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-large"
+                onClick={handleConfirmForfeit}
+              >
+                Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <FormationModal
         isOpen={formationModalOpen}
@@ -303,7 +535,7 @@ export default function App() {
         formations={formations}
         targetTeam={formationTargetTeam}
         onSelectFormation={(team, id) => {
-          if (mode === 'cpu' && team === 'blue') return;
+          if ((mode === 'cpu' || mode === 'tournament') && team === 'blue') return;
           setFormations((prev) => {
             const next = { ...prev, [team]: id };
             world.resetPositions(next);

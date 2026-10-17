@@ -63,7 +63,7 @@ export function FormationModal({
   if (!isOpen) return null;
 
   const teamsToShow: Team[] =
-    mode === 'cpu'
+    mode === 'cpu' || mode === 'tournament'
       ? ['black']
       : targetTeam
         ? [targetTeam]
