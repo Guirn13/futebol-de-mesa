@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameCanvas } from '../components/GameCanvas';
-import { GameControls } from '../components/GameControls';
+import {
+  GameControls,
+  canUseFullscreen,
+  isDocumentFullscreen,
+  toggleDocumentFullscreen,
+} from '../components/GameControls';
 import { MainMenu } from '../components/MainMenu';
 import { Scoreboard } from '../components/Scoreboard';
 import { computeMediumAIShot } from '../game/ai';
@@ -75,6 +80,13 @@ export default function App() {
   }, [clearTimers, world]);
 
   const startGame = () => {
+    if (
+      window.matchMedia('(max-width: 960px)').matches &&
+      canUseFullscreen() &&
+      !isDocumentFullscreen()
+    ) {
+      void toggleDocumentFullscreen();
+    }
     newMatch();
     setScreen('game');
   };

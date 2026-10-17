@@ -1,0 +1,19 @@
+{
+  "name": "Botão FC — Futebol de Mesa",
+  "short_name": "Botão FC",
+  "description": "Jogo de Futebol de Botão 2D",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1b1b1b",
+  "theme_color": "#1b1b1b",
+  "icons": [
+    {
+      "src": "/ball.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
+

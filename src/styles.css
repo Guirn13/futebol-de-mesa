@@ -5,18 +5,26 @@
   --bg: #1b1b1b;
   --pitch: #00be62;
   --accent: #ffb000;
+  --app-height: 100dvh;
+  --vv-top: 0px;
 }
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
 body,
 #root {
   margin: 0;
+  width: 100%;
   height: 100%;
   background: var(--bg);
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Ícones vetoriais SVG */
@@ -38,16 +46,20 @@ body,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: var(--app-height);
   padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   background: var(--bg);
 }
 
 .app-game {
-  height: 100vh;
-  height: 100dvh;
+  position: fixed;
+  top: var(--vv-top);
+  left: 0;
+  right: 0;
+  height: var(--app-height);
+  min-height: 0;
   overflow: hidden;
+  touch-action: none;
 }
 
 /* Barra superior unificada (placar + controles) */
@@ -55,25 +67,27 @@ body,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  width: min(calc(100vw - 32px), calc((100dvh - 76px) * 1.5625));
+  gap: 12px;
+  width: min(calc(100vw - 32px), calc((var(--app-height) - 70px) * 1.5625));
   max-width: 100%;
+  flex-shrink: 0;
 }
 
 /* Título / Placar */
 .scoreboard {
   text-align: left;
+  min-width: 0;
 }
 
 .score-title {
   display: inline-flex;
   justify-content: flex-start;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
+  white-space: nowrap;
+  gap: 10px;
   margin: 0;
   color: var(--accent);
-  font-size: clamp(0.95rem, 2.1vw, 1.45rem);
+  font-size: clamp(0.88rem, 2vw, 1.4rem);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -81,7 +95,7 @@ body,
 
 .team {
   opacity: 0.45;
-  padding-bottom: 3px;
+  padding-bottom: 2px;
   border-bottom: 2px solid transparent;
   transition: opacity 0.2s, border-color 0.2s;
 }
@@ -111,8 +125,8 @@ body,
 /* Campo */
 .board {
   position: relative;
-  width: min(calc(100vw - 32px), calc((100dvh - 76px) * 1.5625));
-  min-width: 280px;
+  width: min(calc(100vw - 32px), calc((var(--app-height) - 70px) * 1.5625));
+  min-width: 260px;
   aspect-ratio: 1000 / 640;
 }
 
@@ -579,11 +593,11 @@ body,
   }
 }
 
-/* Celular na horizontal (landscape): aproveita 100% da altura da tela */
+/* Celular na horizontal (landscape): aproveita 100% da área visível sem ficar atrás da barra de URL */
 @media (max-height: 520px) and (orientation: landscape) {
   .app {
     gap: 4px;
-    padding: max(4px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    padding: max(6px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   }
 
   .app:not(.app-game) {
@@ -592,26 +606,28 @@ body,
   }
 
   .top-bar {
-    width: min(calc(100vw - 24px), calc((100dvh - 42px) * 1.5625));
+    width: min(calc(100vw - 28px), calc((var(--app-height) - 46px) * 1.5625));
     gap: 8px;
   }
 
   .score-title {
-    font-size: 0.9rem;
-    gap: 8px;
+    font-size: clamp(0.76rem, 2.2vw, 0.92rem);
+    gap: 7px;
   }
 
   .board {
-    width: min(calc(100vw - 24px), calc((100dvh - 42px) * 1.5625));
+    width: min(calc(100vw - 28px), calc((var(--app-height) - 46px) * 1.5625));
   }
 
   .controls {
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .btn {
-    font-size: 0.7rem;
-    padding: 4px 10px;
+    font-size: 0.68rem;
+    padding: 4px 9px;
+    white-space: nowrap;
   }
 
   /* Menu compacto na horizontal no celular */
