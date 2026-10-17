@@ -1,0 +1,217 @@
+:root {
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  color: #f1f5f2;
+  background: #1b1b1b;
+  --bg: #1b1b1b;
+  --pitch: #00be62;
+  --accent: #ffb000;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+}
+
+/* Layout minimalista centralizado sem bordas brancas */
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 100vh;
+  padding: 16px 24px;
+  background: var(--bg);
+}
+
+/* Título / Placar */
+.scoreboard {
+  text-align: center;
+  width: 100%;
+}
+
+.score-title {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  color: var(--accent);
+  font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.team {
+  opacity: 0.45;
+  padding-bottom: 3px;
+  border-bottom: 2px solid transparent;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+
+.team-black {
+  color: var(--accent);
+}
+
+.team-blue {
+  color: #ffffff;
+}
+
+.team.is-turn {
+  opacity: 1;
+  border-bottom-color: currentColor;
+}
+
+.team-score {
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-sep {
+  opacity: 0.7;
+}
+
+/* Campo */
+.board {
+  position: relative;
+  width: min(calc(100vw - 48px), calc((100vh - 120px) * 1.5625));
+  min-width: 320px;
+  aspect-ratio: 1000 / 640;
+}
+
+.game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Avisos de Gol e Fim de Jogo */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fade-in 0.18s ease-out;
+}
+
+.overlay-goal {
+  pointer-events: none;
+}
+
+.overlay-card {
+  text-align: center;
+  padding: 20px 36px;
+  border-radius: 6px;
+  background: rgba(27, 27, 27, 0.92);
+  border: 1px solid rgba(255, 176, 0, 0.4);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  animation: pop 0.22s ease-out;
+}
+
+.overlay-card h2 {
+  margin: 0 0 6px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: clamp(1.3rem, 3vw, 2rem);
+}
+
+.overlay-card p {
+  margin: 0 0 16px;
+  color: #d0d0d0;
+  font-size: 1rem;
+}
+
+.overlay-goal .overlay-card p {
+  margin: 0;
+}
+
+/* Controles discretos */
+.controls {
+  display: flex;
+  gap: 16px;
+}
+
+.btn {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #8c8c8c;
+  background: transparent;
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 6px 14px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.btn:hover {
+  color: #ffffff;
+  border-color: #666;
+}
+
+.btn-primary {
+  color: var(--accent);
+  border-color: rgba(255, 176, 0, 0.45);
+}
+
+.btn-primary:hover {
+  color: #1b1b1b;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn-large {
+  font-size: 0.95rem;
+  padding: 12px 32px;
+}
+
+/* Menu inicial minimalista */
+.menu {
+  margin: auto;
+  max-width: 460px;
+  padding: 24px;
+  text-align: center;
+}
+
+.menu-title {
+  margin: 0 0 12px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 800;
+}
+
+.menu-subtitle {
+  margin: 0 0 28px;
+  color: #8c8c8c;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
