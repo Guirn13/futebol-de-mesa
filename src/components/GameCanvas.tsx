@@ -9,12 +9,14 @@ import {
 } from '../game/config';
 import { drawGame } from '../game/draw';
 import type { PhysicsWorld } from '../game/physics';
-import type { AimState, Phase, Team, Vec } from '../game/types';
+import type { AimState, KitDesign, Phase, Team, Vec } from '../game/types';
 
 interface GameCanvasProps {
   world: PhysicsWorld;
   phase: Phase;
   currentTeam: Team;
+  isCpuTurn: boolean;
+  kits: Record<Team, KitDesign>;
   onShot: () => void;
   onSettled: () => void;
   onGoal: (scorer: Team) => void;
@@ -66,7 +68,7 @@ export function GameCanvas(props: GameCanvasProps) {
         }
       }
 
-      const { phase, currentTeam } = propsRef.current;
+      const { phase, currentTeam, kits } = propsRef.current;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawGame(ctx, {
         ...world.snapshot(),
@@ -74,6 +76,7 @@ export function GameCanvas(props: GameCanvasProps) {
         hoverId: hoverRef.current,
         currentTeam,
         phase,
+        kits,
       });
       raf = requestAnimationFrame(loop);
     };
@@ -99,13 +102,17 @@ export function GameCanvas(props: GameCanvasProps) {
     };
   };
 
-  const canAim = () => propsRef.current.phase === 'aiming' && !propsRef.current.world.isMoving;
+  const canAim = () =>
+    propsRef.current.phase === 'aiming' &&
+    !propsRef.current.isCpuTurn &&
+    !propsRef.current.world.isMoving;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!canAim()) return;
     const { world, currentTeam } = propsRef.current;
     const point = toLogical(e);
-    const id = world.pieceAt(point, currentTeam);
+    const extraRadius = e.pointerType === 'touch' ? 14 : 0;
+    const id = world.pieceAt(point, currentTeam, extraRadius);
     if (!id) return;
     const from = world.getPiecePosition(id);
     if (!from) return;
@@ -168,4 +175,3 @@ export function GameCanvas(props: GameCanvasProps) {
     />
   );
 }
-

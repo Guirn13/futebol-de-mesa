@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="30" fill="#ffffff" stroke="#1b1b1b" stroke-width="4" />
+  <polygon points="32,19 44,27.5 39.5,41.5 24.5,41.5 20,27.5" fill="#1b1b1b" />
+  <line x1="32" y1="19" x2="32" y2="5" stroke="#1b1b1b" stroke-width="3.5" stroke-linecap="round" />
+  <line x1="44" y1="27.5" x2="57" y2="22" stroke="#1b1b1b" stroke-width="3.5" stroke-linecap="round" />
+  <line x1="39.5" y1="41.5" x2="49" y2="54" stroke="#1b1b1b" stroke-width="3.5" stroke-linecap="round" />
+  <line x1="24.5" y1="41.5" x2="15" y2="54" stroke="#1b1b1b" stroke-width="3.5" stroke-linecap="round" />
+  <line x1="20" y1="27.5" x2="7" y2="22" stroke="#1b1b1b" stroke-width="3.5" stroke-linecap="round" />
+  <path d="M23,6.5 L32,11 L41,6.5" fill="none" stroke="#1b1b1b" stroke-width="3.5" stroke-linejoin="round" />
+  <path d="M53,13.5 L51.5,24 L59,30.5" fill="none" stroke="#1b1b1b" stroke-width="3.5" stroke-linejoin="round" />
+  <path d="M56,46.5 L45.5,49.5 L41,58.5" fill="none" stroke="#1b1b1b" stroke-width="3.5" stroke-linejoin="round" />
+  <path d="M23,58.5 L18.5,49.5 L8,46.5" fill="none" stroke="#1b1b1b" stroke-width="3.5" stroke-linejoin="round" />
+  <path d="M5,30.5 L12.5,24 L11,13.5" fill="none" stroke="#1b1b1b" stroke-width="3.5" stroke-linejoin="round" />
+</svg>
+

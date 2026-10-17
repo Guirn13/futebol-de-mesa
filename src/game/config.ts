@@ -1,4 +1,4 @@
-import type { Team, Vec } from './types';
+import type { Club, KitDesign, MatchSelections, Team, Vec } from './types';
 
 // Dimensões lógicas do canvas (o canvas é escalado via CSS).
 export const CANVAS_WIDTH = 1000;
@@ -80,7 +80,254 @@ export const TEAM_COLORS: Record<Team, { main: string; light: string; ring: stri
   blue: { main: '#1c56d6', light: '#5b8cff', ring: '#e8f0ff' },
 };
 
-/** Formação de saída do time que defende o lado esquerdo (Preto). */
+/** 10 clubes brasileiros com Uniforme 1 (titular) e Uniforme 2 (reserva). */
+export const CLUBS: Club[] = [
+  {
+    id: 'atletico-mg',
+    name: 'Atlético Mineiro',
+    headerColor: '#ffb000',
+    kits: {
+      1: {
+        label: 'Listrado preto e branco',
+        pattern: 'v-stripes',
+        colors: ['#16161a', '#ffffff'],
+        ringColor: '#ffb000',
+        numberColor: '#ffb000',
+        sideColor: '#0a0a0d',
+      },
+      2: {
+        label: 'Branco',
+        pattern: 'solid',
+        colors: ['#f5f5f7'],
+        ringColor: '#16161a',
+        numberColor: '#16161a',
+        sideColor: '#b8b8c0',
+      },
+    },
+  },
+  {
+    id: 'flamengo',
+    name: 'Flamengo',
+    headerColor: '#ff3b3b',
+    kits: {
+      1: {
+        label: 'Listrado vermelho e preto',
+        pattern: 'h-stripes',
+        colors: ['#d61f26', '#16161a'],
+        ringColor: '#ffffff',
+        numberColor: '#ffffff',
+        sideColor: '#0a0a0d',
+      },
+      2: {
+        label: 'Branco com detalhes vermelhos',
+        pattern: 'solid',
+        colors: ['#f5f5f7'],
+        ringColor: '#d61f26',
+        numberColor: '#d61f26',
+        sideColor: '#9e191e',
+      },
+    },
+  },
+  {
+    id: 'palmeiras',
+    name: 'Palmeiras',
+    headerColor: '#2ee67a',
+    kits: {
+      1: {
+        label: 'Verde',
+        pattern: 'solid',
+        colors: ['#006437'],
+        ringColor: '#ffffff',
+        numberColor: '#ffffff',
+        sideColor: '#004224',
+      },
+      2: {
+        label: 'Branco',
+        pattern: 'solid',
+        colors: ['#f5f5f7'],
+        ringColor: '#006437',
+        numberColor: '#006437',
+        sideColor: '#b8b8c0',
+      },
+    },
+  },
+  {
+    id: 'corinthians',
+    name: 'Corinthians',
+    headerColor: '#ffffff',
+    kits: {
+      1: {
+        label: 'Branco',
+        pattern: 'solid',
+        colors: ['#f5f5f7'],
+        ringColor: '#16161a',
+        numberColor: '#16161a',
+        sideColor: '#b8b8c0',
+      },
+      2: {
+        label: 'Preto',
+        pattern: 'solid',
+        colors: ['#16161a'],
+        ringColor: '#ffffff',
+        numberColor: '#ffb000',
+        sideColor: '#0a0a0d',
+      },
+    },
+  },
+  {
+    id: 'cruzeiro',
+    name: 'Cruzeiro',
+    headerColor: '#5b8cff',
+    kits: {
+      1: {
+        label: 'Azul',
+        pattern: 'solid',
+        colors: ['#1c56d6'],
+        ringColor: '#ffffff',
+        numberColor: '#ffffff',
+        sideColor: '#10378f',
+      },
+      2: {
+        label: 'Branco',
+        pattern: 'solid',
+        colors: ['#f5f5f7'],
+        ringColor: '#1c56d6',
+        numberColor: '#1c56d6',
+        sideColor: '#b8b8c0',
+      },
+    },
+  },
+  {
+    id: 'sao-paulo',
+    name: 'São Paulo FC',
+    headerColor: '#ff4d4d',
+    kits: {
+      1: {
+        label: 'Branco (faixa vermelha e preta)',
+        pattern: 'chest-band',
+        colors: ['#f5f5f7', '#d61f26', '#16161a'],
+        ringColor: '#d61f26',
+        numberColor: '#16161a',
+        sideColor: '#b8b8c0',
+      },
+      2: {
+        label: 'Vermelho',
+        pattern: 'solid',
+        colors: ['#d61f26'],
+        ringColor: '#ffffff',
+        numberColor: '#ffffff',
+        sideColor: '#8f1217',
+      },
+    },
+  },
+  {
+    id: 'santos',
+    name: 'Santos FC',
+    headerColor: '#ffd23c',
+    kits: {
+      1: {
+        label: 'Branco',
+        pattern: 'solid',
+        colors: ['#f5f5f7'],
+        ringColor: '#16161a',
+        numberColor: '#16161a',
+        sideColor: '#b8b8c0',
+      },
+      2: {
+        label: 'Preto',
+        pattern: 'solid',
+        colors: ['#16161a'],
+        ringColor: '#ffb000',
+        numberColor: '#ffb000',
+        sideColor: '#0a0a0d',
+      },
+    },
+  },
+  {
+    id: 'gremio',
+    name: 'Grêmio',
+    headerColor: '#38b6ff',
+    kits: {
+      1: {
+        label: 'Listrado azul, preto e branco',
+        pattern: 'v-stripes',
+        colors: ['#0d80bf', '#16161a', '#ffffff'],
+        ringColor: '#ffffff',
+        numberColor: '#ffd23c',
+        sideColor: '#074d73',
+      },
+      2: {
+        label: 'Branco',
+        pattern: 'solid',
+        colors: ['#f5f5f7'],
+        ringColor: '#0d80bf',
+        numberColor: '#0d80bf',
+        sideColor: '#b8b8c0',
+      },
+    },
+  },
+  {
+    id: 'internacional',
+    name: 'Internacional',
+    headerColor: '#ff3b3b',
+    kits: {
+      1: {
+        label: 'Vermelho',
+        pattern: 'solid',
+        colors: ['#d61f26'],
+        ringColor: '#ffffff',
+        numberColor: '#ffffff',
+        sideColor: '#8f1217',
+      },
+      2: {
+        label: 'Branco',
+        pattern: 'solid',
+        colors: ['#f5f5f7'],
+        ringColor: '#d61f26',
+        numberColor: '#d61f26',
+        sideColor: '#b8b8c0',
+      },
+    },
+  },
+  {
+    id: 'vasco',
+    name: 'Vasco da Gama',
+    headerColor: '#ffffff',
+    kits: {
+      1: {
+        label: 'Preto (faixa diagonal branca)',
+        pattern: 'sash',
+        colors: ['#16161a', '#ffffff'],
+        ringColor: '#ffffff',
+        numberColor: '#ffb000',
+        sideColor: '#0a0a0d',
+      },
+      2: {
+        label: 'Branco (faixa diagonal preta)',
+        pattern: 'sash',
+        colors: ['#f5f5f7', '#16161a'],
+        ringColor: '#16161a',
+        numberColor: '#d61f26',
+        sideColor: '#b8b8c0',
+      },
+    },
+  },
+];
+
+export const DEFAULT_SELECTIONS: MatchSelections = {
+  black: { clubId: 'vasco', kit: 1 },
+  blue: { clubId: 'cruzeiro', kit: 1 },
+};
+
+export function getClub(clubId: string): Club {
+  return CLUBS.find((c) => c.id === clubId) ?? CLUBS[0];
+}
+
+export function getKitDesign(sel: { clubId: string; kit: 1 | 2 }): KitDesign {
+  return getClub(sel.clubId).kits[sel.kit];
+}
+
+/** Formação de saída do time que defende o lado esquerdo (Time 1). */
 export const LEFT_FORMATION: Vec[] = [
   { x: FIELD.left + 45, y: CENTER.y },
   { x: FIELD.left + 190, y: CENTER.y - 110 },
@@ -89,7 +336,7 @@ export const LEFT_FORMATION: Vec[] = [
   { x: CENTER.x - 140, y: CENTER.y + 70 },
 ];
 
-/** Formação espelhada para o time que defende o lado direito (Azul). */
+/** Formação espelhada para o time que defende o lado direito (Time 2). */
 export const RIGHT_FORMATION: Vec[] = LEFT_FORMATION.map((p) => ({
   x: 2 * CENTER.x - p.x,
   y: p.y,
@@ -98,4 +345,3 @@ export const RIGHT_FORMATION: Vec[] = LEFT_FORMATION.map((p) => ({
 export function otherTeam(team: Team): Team {
   return team === 'black' ? 'blue' : 'black';
 }
-

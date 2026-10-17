@@ -14,9 +14,8 @@ import {
   PENALTY_AREA,
   PIECE_RADIUS,
   POST_RADIUS,
-  TEAM_COLORS,
 } from './config';
-import type { AimState, DrawState, PieceState, Vec } from './types';
+import type { AimState, DrawState, KitDesign, PieceState, Vec } from './types';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -37,7 +36,7 @@ export function drawGame(ctx: Ctx, state: DrawState): void {
 
   const canAim = state.phase === 'aiming';
   for (const piece of state.pieces) {
-    drawPiece(ctx, piece, {
+    drawPiece(ctx, piece, state.kits[piece.team], {
       active: canAim && piece.team === state.currentTeam,
       hover: canAim && state.hoverId === piece.id,
       selected: state.aim?.pieceId === piece.id,
@@ -133,12 +132,61 @@ function drawGoals(ctx: Ctx): void {
   }
 }
 
+/** Desenha o padrão do uniforme dentro do círculo do botão. */
+function drawKitPattern(ctx: Ctx, x: number, y: number, r: number, kit: KitDesign): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  const { pattern, colors } = kit;
+  if (pattern === 'solid') {
+    ctx.fillStyle = colors[0];
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  } else if (pattern === 'v-stripes') {
+    const count = colors.length === 3 ? 6 : 5;
+    const w = (r * 2) / count;
+    for (let i = 0; i < count; i++) {
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(x - r + i * w, y - r, Math.ceil(w), r * 2);
+    }
+  } else if (pattern === 'h-stripes') {
+    const count = 5;
+    const h = (r * 2) / count;
+    for (let i = 0; i < count; i++) {
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(x - r, y - r + i * h, r * 2, Math.ceil(h));
+    }
+  } else if (pattern === 'chest-band') {
+    // Fundo branco com faixas horizontais vermelha e preta (São Paulo FC).
+    ctx.fillStyle = colors[0];
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    const bandH = r * 0.28;
+    ctx.fillStyle = colors[1];
+    ctx.fillRect(x - r, y - bandH - 1.5, r * 2, bandH);
+    ctx.fillStyle = colors[2] ?? '#16161a';
+    ctx.fillRect(x - r, y + 1.5, r * 2, bandH);
+  } else if (pattern === 'sash') {
+    // Fundo com faixa diagonal (Vasco da Gama).
+    ctx.fillStyle = colors[0];
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    ctx.strokeStyle = colors[1];
+    ctx.lineWidth = r * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y + r);
+    ctx.lineTo(x + r, y - r);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
 function drawPiece(
   ctx: Ctx,
   piece: PieceState,
+  kit: KitDesign,
   opts: { active: boolean; hover: boolean; selected: boolean },
 ): void {
-  const colors = TEAM_COLORS[piece.team];
   const { x, y } = piece;
   const r = PIECE_RADIUS;
 
@@ -164,25 +212,32 @@ function drawPiece(
   // Espessura 3D do botão (cilindro flat).
   ctx.beginPath();
   ctx.arc(x, y + 3, r, 0, Math.PI * 2);
-  ctx.fillStyle = piece.team === 'black' ? '#0a0a0d' : '#10378f';
+  ctx.fillStyle = kit.sideColor;
   ctx.fill();
 
-  // Topo flat do botão.
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fillStyle = colors.main;
-  ctx.fill();
+  // Topo do botão com o uniforme escolhido.
+  drawKitPattern(ctx, x, y, r, kit);
 
   // Anel interno fino.
   ctx.beginPath();
-  ctx.arc(x, y, r - 4, 0, Math.PI * 2);
-  ctx.strokeStyle = piece.team === 'black' ? 'rgba(255, 176, 0, 0.5)' : 'rgba(255, 255, 255, 0.7)';
+  ctx.arc(x, y, r - 3.5, 0, Math.PI * 2);
+  ctx.strokeStyle = kit.ringColor;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Número do jogador (amarelo no Time Preto, branco no Time Azul).
-  ctx.fillStyle = piece.team === 'black' ? '#ffb000' : '#ffffff';
-  ctx.font = '800 14px "Segoe UI", system-ui, sans-serif';
+  // Pastilha sutil atrás do número em camisas listradas/faixas para leitura limpa.
+  if (kit.pattern !== 'solid') {
+    ctx.beginPath();
+    ctx.arc(x, y, 8.5, 0, Math.PI * 2);
+    ctx.fillStyle = kit.colors[0] === '#f5f5f7' ? 'rgba(245, 245, 247, 0.88)' : 'rgba(22, 22, 26, 0.82)';
+    ctx.fill();
+  }
+
+  // Número do jogador (mantendo amarelo no Time 1 e branco no Time 2, ou contraste em fundo claro).
+  const isLightBadge = kit.pattern === 'solid' && kit.colors[0] === '#f5f5f7';
+  const defaultNumColor = piece.team === 'black' ? '#ffb000' : '#ffffff';
+  ctx.fillStyle = isLightBadge ? kit.numberColor : defaultNumColor;
+  ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(piece.number), x, y + 0.5);
@@ -197,11 +252,46 @@ function drawBall(ctx: Ctx, ball: Vec): void {
   ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
   ctx.fill();
 
-  // Bola minimalista branca.
+  // Bola branca com gomos clássicos.
+  ctx.save();
   ctx.beginPath();
   ctx.arc(ball.x, ball.y, r, 0, Math.PI * 2);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
+  ctx.clip();
+
+  // Pentágono central e costuras até a borda.
+  const innerR = r * 0.44;
+  ctx.fillStyle = '#1b1b1b';
+  ctx.strokeStyle = '#1b1b1b';
+  ctx.lineWidth = 1.2;
+
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    const px = ball.x + Math.cos(a) * innerR;
+    const py = ball.y + Math.sin(a) * innerR;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    ctx.beginPath();
+    ctx.moveTo(ball.x + Math.cos(a) * innerR, ball.y + Math.sin(a) * innerR);
+    ctx.lineTo(ball.x + Math.cos(a) * r, ball.y + Math.sin(a) * r);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Contorno fino da bola.
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, r, 0, Math.PI * 2);
+  ctx.strokeStyle = '#1b1b1b';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
 }
 
 function drawDragLine(ctx: Ctx, aim: AimState): void {

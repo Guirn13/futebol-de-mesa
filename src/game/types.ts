@@ -1,5 +1,8 @@
 export type Team = 'black' | 'blue';
 
+/** Modo de jogo: 2 jogadores locais ('pvp') ou contra a máquina ('cpu'). */
+export type GameMode = 'pvp' | 'cpu';
+
 /** Fase da partida. */
 export type Phase = 'aiming' | 'moving' | 'goal' | 'over';
 
@@ -12,6 +15,34 @@ export interface Score {
   black: number;
   blue: number;
 }
+
+export type KitPattern = 'solid' | 'v-stripes' | 'h-stripes' | 'chest-band' | 'sash';
+
+export interface KitDesign {
+  label: string;
+  pattern: KitPattern;
+  colors: string[];
+  ringColor: string;
+  numberColor: string;
+  sideColor: string;
+}
+
+export interface Club {
+  id: string;
+  name: string;
+  headerColor: string;
+  kits: {
+    1: KitDesign;
+    2: KitDesign;
+  };
+}
+
+export interface TeamSelection {
+  clubId: string;
+  kit: 1 | 2;
+}
+
+export type MatchSelections = Record<Team, TeamSelection>;
 
 export interface PieceState {
   id: string;
@@ -41,5 +72,5 @@ export interface DrawState extends WorldSnapshot {
   hoverId: string | null;
   currentTeam: Team;
   phase: Phase;
+  kits: Record<Team, KitDesign>;
 }
-

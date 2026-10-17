@@ -230,9 +230,9 @@ export class PhysicsWorld {
   }
 
   /** Retorna a peça do time indicado sob o ponto, se houver. */
-  pieceAt(point: Vec, team: Team): string | null {
+  pieceAt(point: Vec, team: Team, extraRadius = 0): string | null {
     let best: string | null = null;
-    let bestDist = PIECE_RADIUS + PICK_TOLERANCE;
+    let bestDist = PIECE_RADIUS + PICK_TOLERANCE + extraRadius;
     for (const piece of this.pieces) {
       if (piece.team !== team) continue;
       const d = Math.hypot(piece.body.position.x - point.x, piece.body.position.y - point.y);
