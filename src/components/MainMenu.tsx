@@ -338,7 +338,8 @@ export function MainMenu({
               </span>
             </div>
             <p className="menu-subtitle">
-              Mata-mata com 8 equipes · Escolha seu clube e enfrente 7 adversários sorteados rumo ao título
+              Mata-mata com 8 equipes · Escolha seu clube e enfrente 7
+              adversários sorteados rumo ao título
             </p>
           </>
         ) : (
@@ -363,8 +364,8 @@ export function MainMenu({
               </div>
             </div>
             <p className="menu-subtitle">
-              Arraste para trás para mirar e solte para chutar · Primeiro a{" "}
-              {GOALS_TO_WIN} gols vence
+              Arraste para trás para mirar e solte para chutar · 5 min ou{" "}
+              {GOALS_TO_WIN} gols para vencer (Tempo Extra se empatar)
             </p>
           </>
         )}
@@ -438,19 +439,13 @@ export function MainMenu({
       <div className="setup-actions">
         <button
           type="button"
-          className="btn btn-large"
-          onClick={() => onOpenFormationModal()}
-        >
-          <IconTactics />
-          <span>Escalação</span>
-        </button>
-        <button
-          type="button"
           className="btn btn-primary btn-large btn-start"
           onClick={onStart}
         >
           {isTournament ? <IconTrophy /> : <IconPlay />}
-          <span>{isTournament ? "Sortear e Iniciar Torneio" : "Iniciar Partida"}</span>
+          <span>
+            {isTournament ? "Sortear e Iniciar Torneio" : "Iniciar Partida"}
+          </span>
         </button>
       </div>
     </div>

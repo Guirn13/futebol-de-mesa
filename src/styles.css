@@ -130,6 +130,31 @@ body,
   flex-shrink: 0;
 }
 
+.match-timer {
+  margin-left: 6px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #232323;
+  border: 1px solid #353535;
+  color: #e6e6e6;
+  font-size: 0.78em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.match-timer.is-low {
+  border-color: rgba(255, 77, 77, 0.55);
+  color: #ff6b6b;
+}
+
+.match-timer.is-overtime {
+  background: rgba(255, 176, 0, 0.16);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* Nome completo no desktop e sigla (CAM, CRU, VAS...) no mobile */
 .name-short {
   display: none;

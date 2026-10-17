@@ -1,6 +1,7 @@
 import { getClub } from '../../game/config';
 import type { FormationId } from '../../game/formations';
 import {
+  getPhaseDifficultyLabel,
   getPhaseLabel,
   getPlayerFinalStanding,
   getPlayerNextMatch,
@@ -189,7 +190,9 @@ export function TournamentBracket({
       {nextMatch && opponentClub && (
         <div className="tournament-banner is-active">
           <div className="tournament-banner-info">
-            <span className="tournament-phase-pill">{getPhaseLabel(nextMatch.phase)}</span>
+            <span className="tournament-phase-pill">
+              {getPhaseLabel(nextMatch.phase)} · {getPhaseDifficultyLabel(nextMatch.phase)}
+            </span>
             <h2>
               <span>{playerClub.name}</span>
               <span className="banner-vs">×</span>

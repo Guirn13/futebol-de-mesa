@@ -13,18 +13,20 @@ import { TournamentBracket } from '../components/tournament/TournamentBracket';
 import { TournamentChampion } from '../components/tournament/TournamentChampion';
 import {
   createTournament,
+  getPhaseDifficulty,
   getPlayerNextMatch,
   pickOpponentKit,
   recordPlayerMatchResult,
   simulateRemainingTournament,
 } from '../features/tournament/tournamentService';
 import type { Tournament } from '../features/tournament/types';
-import { computeMediumAIShot } from '../game/ai';
+import { type AIDifficulty, computeAIShot } from '../game/ai';
 import {
   DEFAULT_SELECTIONS,
   FIRST_TEAM,
   GOAL_PAUSE_MS,
   GOALS_TO_WIN,
+  MATCH_DURATION_SECONDS,
   getClub,
   getKitDesign,
   otherTeam,
@@ -53,6 +55,12 @@ export default function App() {
   const [formationModalOpen, setFormationModalOpen] = useState(false);
   const [formationTargetTeam, setFormationTargetTeam] = useState<Team | null>(null);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+  const [cpuDifficulty, setCpuDifficulty] = useState<AIDifficulty>('medium');
+
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(MATCH_DURATION_SECONDS);
+  const [isOvertime, setIsOvertime] = useState<boolean>(false);
+  const isOvertimeRef = useRef<boolean>(false);
+  const remainingSecondsRef = useRef<number>(MATCH_DURATION_SECONDS);
 
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const activeTournamentMatchId = useRef<string | null>(null);
@@ -82,6 +90,32 @@ export default function App() {
   }, []);
 
   useEffect(() => clearTimers, [clearTimers]);
+
+  const finishMatch = useCallback(
+    (winningTeam: Team, finalScore: Score) => {
+      clearTimers();
+      setWinner(winningTeam);
+      setPhase('over');
+
+      if (mode === 'tournament' && activeTournamentMatchId.current) {
+        const matchId = activeTournamentMatchId.current;
+        activeTournamentMatchId.current = null;
+        setTournament((prev) =>
+          prev
+            ? recordPlayerMatchResult(prev, matchId, finalScore.black, finalScore.blue)
+            : null,
+        );
+      }
+    },
+    [clearTimers, mode],
+  );
+
+  const resetClock = useCallback(() => {
+    remainingSecondsRef.current = MATCH_DURATION_SECONDS;
+    isOvertimeRef.current = false;
+    setRemainingSeconds(MATCH_DURATION_SECONDS);
+    setIsOvertime(false);
+  }, []);
 
   const handleSelectTeam = useCallback(
     (team: Team, next: TeamSelection) => {
@@ -144,11 +178,12 @@ export default function App() {
     world.resetPositions(formations);
     scoreRef.current = EMPTY_SCORE;
     setScore(EMPTY_SCORE);
+    resetClock();
     setCurrentTeam(FIRST_TEAM);
     setLastScorer(null);
     setWinner(null);
     setPhase('aiming');
-  }, [clearTimers, formations, world]);
+  }, [clearTimers, formations, resetClock, world]);
 
   const startNewTournament = useCallback(() => {
     clearTimers();
@@ -163,6 +198,7 @@ export default function App() {
       startNewTournament();
       return;
     }
+    setCpuDifficulty('medium');
     if (
       window.matchMedia('(max-width: 960px)').matches &&
       canUseFullscreen() &&
@@ -207,18 +243,20 @@ export default function App() {
       blue: DEFAULT_FORMATIONS.blue,
     };
     setFormations(matchFormations);
+    setCpuDifficulty(getPhaseDifficulty(nextMatch.phase));
 
     activeTournamentMatchId.current = nextMatch.id;
     clearTimers();
     world.resetPositions(matchFormations);
     scoreRef.current = EMPTY_SCORE;
     setScore(EMPTY_SCORE);
+    resetClock();
     setCurrentTeam(FIRST_TEAM);
     setLastScorer(null);
     setWinner(null);
     setPhase('aiming');
     setScreen('game');
-  }, [clearTimers, formations.black, tournament, world]);
+  }, [clearTimers, formations.black, resetClock, tournament, world]);
 
   const handleSimulateRemainingTournament = useCallback(() => {
     setTournament((prev) => (prev ? simulateRemainingTournament(prev) : null));
@@ -230,6 +268,18 @@ export default function App() {
     activeTournamentMatchId.current = null;
     world.resetPositions(formations);
     setScreen('menu');
+  };
+
+  const returnToBracket = () => {
+    clearTimers();
+    setConfirmLeaveOpen(false);
+    activeTournamentMatchId.current = null;
+    world.resetPositions(formations);
+    if (tournament?.status === 'completed' && tournament.championTeamId === tournament.playerTeamId) {
+      setScreen('champion');
+    } else {
+      setScreen('bracket');
+    }
   };
 
   const handleRequestMenuFromGame = () => {
@@ -261,25 +311,65 @@ export default function App() {
     backToMenu();
   };
 
-  const returnToBracket = () => {
-    clearTimers();
-    setConfirmLeaveOpen(false);
-    activeTournamentMatchId.current = null;
-    world.resetPositions(formations);
-    if (tournament?.status === 'completed' && tournament.championTeamId === tournament.playerTeamId) {
-      setScreen('champion');
-    } else {
-      setScreen('bracket');
-    }
-  };
-
   const handleShot = useCallback(() => setPhase('moving'), []);
+
+  // Verifica se o tempo regulamentar acabou quando uma jogada para ou no segundo 0.
+  const evaluateTimeUp = useCallback(() => {
+    if (remainingSecondsRef.current > 0 || isOvertimeRef.current) return false;
+    const current = scoreRef.current;
+    if (current.black !== current.blue) {
+      const winningTeam: Team = current.black > current.blue ? 'black' : 'blue';
+      finishMatch(winningTeam, current);
+      return true;
+    }
+    isOvertimeRef.current = true;
+    setIsOvertime(true);
+    return false;
+  }, [finishMatch]);
 
   // A vez só muda quando todas as peças e a bola param.
   const handleSettled = useCallback(() => {
+    if (evaluateTimeUp()) return;
     setCurrentTeam((t) => otherTeam(t));
     setPhase('aiming');
-  }, []);
+  }, [evaluateTimeUp]);
+
+  // Cronômetro regressivo de 5 minutos da partida.
+  useEffect(() => {
+    if (
+      screen !== 'game' ||
+      (phase !== 'aiming' && phase !== 'moving') ||
+      isOvertime ||
+      formationModalOpen ||
+      confirmLeaveOpen
+    ) {
+      return;
+    }
+
+    const interval = window.setInterval(() => {
+      if (remainingSecondsRef.current <= 1) {
+        remainingSecondsRef.current = 0;
+        setRemainingSeconds(0);
+        // Se nenhuma peça estiver se movendo no instante 00:00, avalia imediatamente.
+        if (!world.isMoving) {
+          evaluateTimeUp();
+        }
+      } else {
+        remainingSecondsRef.current -= 1;
+        setRemainingSeconds(remainingSecondsRef.current);
+      }
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [
+    screen,
+    phase,
+    isOvertime,
+    formationModalOpen,
+    confirmLeaveOpen,
+    evaluateTimeUp,
+    world,
+  ]);
 
   // Jogada automática da Máquina quando for a vez do Time 2 ('blue') em 'cpu' ou 'tournament'.
   const isCpuTurn = (mode === 'cpu' || mode === 'tournament') && currentTeam === 'blue';
@@ -298,7 +388,7 @@ export default function App() {
     cpuTimer.current = window.setTimeout(() => {
       cpuTimer.current = undefined;
       if (world.isMoving) return;
-      const decision = computeMediumAIShot(world.snapshot(), 'blue');
+      const decision = computeAIShot(world.snapshot(), 'blue', cpuDifficulty);
       if (!decision) return;
       world.shoot(decision.pieceId, decision.velocity);
       setPhase('moving');
@@ -310,7 +400,15 @@ export default function App() {
         cpuTimer.current = undefined;
       }
     };
-  }, [screen, phase, isCpuTurn, formationModalOpen, confirmLeaveOpen, world]);
+  }, [
+    screen,
+    phase,
+    isCpuTurn,
+    cpuDifficulty,
+    formationModalOpen,
+    confirmLeaveOpen,
+    world,
+  ]);
 
   const handleGoal = useCallback(
     (scorer: Team) => {
@@ -319,18 +417,26 @@ export default function App() {
       setScore(next);
       setLastScorer(scorer);
 
-      if (next[scorer] >= GOALS_TO_WIN) {
-        setWinner(scorer);
-        setPhase('over');
-
-        if (mode === 'tournament' && activeTournamentMatchId.current) {
-          const matchId = activeTournamentMatchId.current;
-          activeTournamentMatchId.current = null;
-          setTournament((prev) =>
-            prev ? recordPlayerMatchResult(prev, matchId, next.black, next.blue) : null,
-          );
-        }
+      // Vitória ao atingir 3 gols, ou Gol de Ouro no Tempo Extra, ou se o tempo zerou durante o chute.
+      if (
+        next[scorer] >= GOALS_TO_WIN ||
+        isOvertimeRef.current ||
+        (remainingSecondsRef.current <= 0 && next.black !== next.blue)
+      ) {
+        const winningTeam: Team =
+          next[scorer] >= GOALS_TO_WIN || isOvertimeRef.current
+            ? scorer
+            : next.black > next.blue
+              ? 'black'
+              : 'blue';
+        finishMatch(winningTeam, next);
         return;
+      }
+
+      // Se o tempo zerou exatamente no gol de empate, ativa o Tempo Extra após a saída.
+      if (remainingSecondsRef.current <= 0 && next.black === next.blue) {
+        isOvertimeRef.current = true;
+        setIsOvertime(true);
       }
 
       setPhase('goal');
@@ -343,7 +449,7 @@ export default function App() {
         setPhase('aiming');
       }, GOAL_PAUSE_MS);
     },
-    [clearTimers, mode, world],
+    [clearTimers, finishMatch, world],
   );
 
   if (screen === 'menu') {
@@ -428,6 +534,8 @@ export default function App() {
           phase={phase}
           mode={mode}
           selections={selections}
+          remainingSeconds={remainingSeconds}
+          isOvertime={isOvertime}
         />
         <GameControls
           isTournament={mode === 'tournament'}
@@ -463,6 +571,7 @@ export default function App() {
               <h2>{getClub(selections[winner].clubId).name} venceu!</h2>
               <p>
                 {score.black} × {score.blue}
+                {isOvertime ? ' (Tempo Extra)' : ''}
               </p>
               {mode === 'tournament' ? (
                 <div className="overlay-actions">

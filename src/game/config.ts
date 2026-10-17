@@ -67,6 +67,7 @@ export const SETTLE_FRAMES = 20;
 
 // Regras.
 export const GOALS_TO_WIN = 3;
+export const MATCH_DURATION_SECONDS = 5 * 60;
 export const GOAL_PAUSE_MS = 1600;
 export const FIRST_TEAM: Team = 'black';
 

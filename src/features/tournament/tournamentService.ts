@@ -76,24 +76,12 @@ export function simulateMatchResult(
   winnerTeamId: string;
   decidedByPenalties: boolean;
 } {
-  // 20% de chance de um empate no tempo normal decidido nos pênaltis, 80% vitória em 3 gols
-  const isDrawRegulation = Math.random() < 0.2;
-  if (isDrawRegulation) {
-    const drawGoals = Math.floor(Math.random() * GOALS_TO_WIN); // 0x0, 1x1 ou 2x2
-    const homeWinsPens = Math.random() < 0.5;
-    return {
-      homeScore: drawGoals,
-      awayScore: drawGoals,
-      winnerTeamId: homeWinsPens ? homeTeamId : awayTeamId,
-      decidedByPenalties: true,
-    };
-  }
-
   const homeWins = Math.random() < 0.5;
-  const loserGoals = Math.floor(Math.random() * GOALS_TO_WIN); // 0, 1 ou 2
+  const winnerGoals = Math.floor(Math.random() * GOALS_TO_WIN) + 1; // 1, 2 ou 3
+  const loserGoals = Math.floor(Math.random() * winnerGoals); // sempre menor que winnerGoals
   return {
-    homeScore: homeWins ? GOALS_TO_WIN : loserGoals,
-    awayScore: homeWins ? loserGoals : GOALS_TO_WIN,
+    homeScore: homeWins ? winnerGoals : loserGoals,
+    awayScore: homeWins ? loserGoals : winnerGoals,
     winnerTeamId: homeWins ? homeTeamId : awayTeamId,
     decidedByPenalties: false,
   };
@@ -322,6 +310,18 @@ export function getPhaseLabel(phase: TournamentPhase): string {
   if (phase === 'quarterfinal') return 'Quartas de Final';
   if (phase === 'semifinal') return 'Semifinal';
   return 'Grande Final';
+}
+
+export function getPhaseDifficulty(phase: TournamentPhase): 'medium' | 'hard' | 'expert' {
+  if (phase === 'quarterfinal') return 'medium';
+  if (phase === 'semifinal') return 'hard';
+  return 'expert';
+}
+
+export function getPhaseDifficultyLabel(phase: TournamentPhase): string {
+  if (phase === 'quarterfinal') return 'Dificuldade: Média';
+  if (phase === 'semifinal') return 'Dificuldade: Difícil';
+  return 'Dificuldade: Especialista';
 }
 
 export function getPlayerFinalStanding(tournament: Tournament): string {
