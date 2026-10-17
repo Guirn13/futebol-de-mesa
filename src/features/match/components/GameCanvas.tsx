@@ -6,10 +6,17 @@ import {
   MAX_SHOT_SPEED,
   MIN_DRAG,
   TIMESTEP,
-} from '../game/config';
-import { drawGame } from '../game/draw';
-import type { PhysicsWorld } from '../game/physics';
-import type { AimState, KitDesign, Phase, Team, Vec } from '../game/types';
+  type KitDesign,
+  type Phase,
+  type Team,
+  type Vec,
+} from '../../../core';
+import { drawGame } from '../engine/draw';
+import type { PhysicsWorld } from '../engine/physics';
+import type { AimState } from '../types';
+
+const TOUCH_EXTRA_PICK_RADIUS = 14;
+const MAX_FRAME_DELTA_MS = 100;
 
 interface GameCanvasProps {
   world: PhysicsWorld;
@@ -27,7 +34,7 @@ function computeAim(pieceId: string, from: Vec, to: Vec): AimState {
   return { pieceId, from, to, power: Math.min(len, MAX_DRAG) / MAX_DRAG };
 }
 
-/** Canvas do jogo: laço de simulação/desenho e controle pelo mouse. */
+/** Canvas do jogo: laço de simulação/desenho e controle pelo ponteiro. */
 export function GameCanvas(props: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const propsRef = useRef(props);
@@ -54,7 +61,7 @@ export function GameCanvas(props: GameCanvasProps) {
     let acc = 0;
 
     const loop = (now: number) => {
-      acc += Math.min(now - last, 100);
+      acc += Math.min(now - last, MAX_FRAME_DELTA_MS);
       last = now;
 
       while (acc >= TIMESTEP) {
@@ -111,7 +118,7 @@ export function GameCanvas(props: GameCanvasProps) {
     if (!canAim()) return;
     const { world, currentTeam } = propsRef.current;
     const point = toLogical(e);
-    const extraRadius = e.pointerType === 'touch' ? 14 : 0;
+    const extraRadius = e.pointerType === 'touch' ? TOUCH_EXTRA_PICK_RADIUS : 0;
     const id = world.pieceAt(point, currentTeam, extraRadius);
     if (!id) return;
     const from = world.getPiecePosition(id);
@@ -149,10 +156,13 @@ export function GameCanvas(props: GameCanvasProps) {
     const dx = aim.from.x - aim.to.x;
     const dy = aim.from.y - aim.to.y;
     const len = Math.hypot(dx, dy);
-    if (len < MIN_DRAG) return; // arrasto curto demais: cancela
+    if (len < MIN_DRAG) return;
 
     const speed = aim.power * MAX_SHOT_SPEED;
-    propsRef.current.world.shoot(aim.pieceId, { x: (dx / len) * speed, y: (dy / len) * speed });
+    propsRef.current.world.shoot(aim.pieceId, {
+      x: (dx / len) * speed,
+      y: (dy / len) * speed,
+    });
     hoverRef.current = null;
     propsRef.current.onShot();
   };
@@ -175,3 +185,4 @@ export function GameCanvas(props: GameCanvasProps) {
     />
   );
 }
+

@@ -1,5 +1,14 @@
-import { getClub } from '../game/config';
-import type { GameMode, MatchSelections, Phase, Score, Team } from '../game/types';
+import {
+  getClub,
+  type GameMode,
+  type MatchSelections,
+  type Phase,
+  type Score,
+  type Team,
+} from '../../../core';
+import { formatClock } from '../../../shared';
+
+const LOW_TIME_THRESHOLD_SECONDS = 30;
 
 interface ScoreboardProps {
   score: Score;
@@ -9,13 +18,6 @@ interface ScoreboardProps {
   selections: MatchSelections;
   remainingSeconds: number;
   isOvertime: boolean;
-}
-
-function formatClock(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const mins = Math.floor(safe / 60);
-  const secs = safe % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export function Scoreboard({
@@ -34,6 +36,9 @@ export function Scoreboard({
   const blueFull = isVsCpu ? `${clubBlue.name} (CPU)` : clubBlue.name;
   const blueShort = isVsCpu ? `${clubBlue.shortName} (CPU)` : clubBlue.shortName;
 
+  const isLowTime = !isOvertime && remainingSeconds <= LOW_TIME_THRESHOLD_SECONDS;
+  const timerStateClass = isOvertime ? 'is-overtime' : isLowTime ? 'is-low' : '';
+
   return (
     <header className="scoreboard">
       <h1 className="score-title">
@@ -49,7 +54,7 @@ export function Scoreboard({
           <span className="name-short">{blueShort}</span>
         </span>
         <span
-          className={`match-timer ${isOvertime ? 'is-overtime' : remainingSeconds <= 30 ? 'is-low' : ''}`}
+          className={`match-timer ${timerStateClass}`}
           title={isOvertime ? 'Tempo Extra: quem marcar vence' : 'Tempo restante'}
         >
           {isOvertime ? 'TEMPO EXTRA' : formatClock(remainingSeconds)}
@@ -58,3 +63,4 @@ export function Scoreboard({
     </header>
   );
 }
+

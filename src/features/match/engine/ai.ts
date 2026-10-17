@@ -6,8 +6,10 @@ import {
   GOAL_TOP,
   MAX_SHOT_SPEED,
   PIECE_RADIUS,
-} from './config';
-import type { PieceState, Team, Vec, WorldSnapshot } from './types';
+  type Team,
+  type Vec,
+} from '../../../core';
+import type { PieceState, WorldSnapshot } from '../types';
 
 export type AIDifficulty = 'medium' | 'hard' | 'expert';
 
@@ -199,6 +201,3 @@ export function computeAIShot(
   };
 }
 
-export function computeMediumAIShot(snapshot: WorldSnapshot, aiTeam: Team = 'blue'): AIShot | null {
-  return computeAIShot(snapshot, aiTeam, 'medium');
-}

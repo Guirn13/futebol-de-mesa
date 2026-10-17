@@ -1,6 +1,13 @@
-import { getClub } from '../game/config';
-import { FORMATIONS, type FormationId, type MatchFormations } from '../game/formations';
-import type { GameMode, MatchSelections, Team } from '../game/types';
+import {
+  FORMATIONS,
+  getClub,
+  type FormationId,
+  type GameMode,
+  type MatchFormations,
+  type MatchSelections,
+  type Team,
+} from '../../../core';
+import { IconClose, IconTactics } from '../../../shared';
 
 interface FormationModalProps {
   isOpen: boolean;
@@ -10,45 +17,6 @@ interface FormationModalProps {
   targetTeam?: Team | null;
   onSelectFormation: (team: Team, formationId: FormationId) => void;
   onClose: () => void;
-}
-
-function IconTactics() {
-  return (
-    <svg
-      className="icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="6" cy="6" r="2.5" />
-      <circle cx="6" cy="18" r="2.5" />
-      <circle cx="18" cy="12" r="2.5" />
-      <path d="M8.5 6h4a3 3 0 0 1 3 3v.5" />
-      <path d="M8.5 18h4a3 3 0 0 0 3-3v-.5" />
-    </svg>
-  );
-}
-
-function IconClose() {
-  return (
-    <svg
-      className="icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  );
 }
 
 export function FormationModal({
@@ -116,12 +84,12 @@ export function FormationModal({
 
                 <div className="modal-formation-options">
                   {FORMATIONS.map((f) => {
-                    const active = f.id === activeFormation;
+                    const isSelected = f.id === activeFormation;
                     return (
                       <button
                         key={f.id}
                         type="button"
-                        className={`modal-formation-btn ${active ? 'is-selected' : ''}`}
+                        className={`modal-formation-btn ${isSelected ? 'is-selected' : ''}`}
                         onClick={() => {
                           onSelectFormation(team, f.id);
                           if (teamsToShow.length === 1) {
@@ -142,3 +110,4 @@ export function FormationModal({
     </div>
   );
 }
+

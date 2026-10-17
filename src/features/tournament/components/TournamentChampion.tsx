@@ -1,75 +1,18 @@
-import { getClub } from '../../game/config';
+import { getClub } from '../../../core';
+import { IconBack, IconRefresh, IconTrophy, KitBadge } from '../../../shared';
 import {
   getChampionPath,
   getPhaseLabel,
   getPlayerFinalStanding,
-} from '../../features/tournament/tournamentService';
-import type { Tournament } from '../../features/tournament/types';
-import { BracketMatch, KitDot } from './BracketMatch';
+} from '../services/tournamentService';
+import type { Tournament } from '../types';
+import { BracketGrid } from './BracketGrid';
 
 interface TournamentChampionProps {
   tournament: Tournament;
   onNewTournament: () => void;
   onViewBracket: () => void;
   onBackToMenu: () => void;
-}
-
-function IconTrophy() {
-  return (
-    <svg
-      className="icon champion-trophy-svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-      <path d="M4 22h16" />
-      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-    </svg>
-  );
-}
-
-function IconRefresh() {
-  return (
-    <svg
-      className="icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-      <path d="M3 3v5h5" />
-    </svg>
-  );
-}
-
-function IconBack() {
-  return (
-    <svg
-      className="icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M19 12H5" />
-      <path d="m12 19-7-7 7-7" />
-    </svg>
-  );
 }
 
 export function TournamentChampion({
@@ -81,12 +24,10 @@ export function TournamentChampion({
   const championId = tournament.championTeamId ?? tournament.playerTeamId;
   const championClub = getClub(championId);
   const playerClub = getClub(tournament.playerTeamId);
-  const playerWonTitle = tournament.championTeamId === tournament.playerTeamId;
+  const hasPlayerWonTitle = tournament.championTeamId === tournament.playerTeamId;
 
   const finalMatch = tournament.matches.find((m) => m.phase === 'final');
   const championPath = getChampionPath(tournament);
-  const quarterfinals = tournament.matches.filter((m) => m.phase === 'quarterfinal');
-  const semifinals = tournament.matches.filter((m) => m.phase === 'semifinal');
 
   const championKit =
     championId === tournament.playerTeamId
@@ -97,15 +38,15 @@ export function TournamentChampion({
     <div className="menu champion-screen">
       <div className="champion-hero">
         <div className="champion-icon-ring">
-          <IconTrophy />
+          <IconTrophy className="icon champion-trophy-svg" />
         </div>
         <span className="champion-kicker">
-          {playerWonTitle
+          {hasPlayerWonTitle
             ? 'Parabéns! Você conquistou a Copa de Botão!'
             : 'Campeão da Copa de Botão'}
         </span>
         <div className="champion-club-row">
-          <KitDot kit={championKit} size="lg" />
+          <KitBadge kit={championKit} size="lg" />
           <h1>{championClub.name}</h1>
         </div>
 
@@ -155,55 +96,7 @@ export function TournamentChampion({
         )}
       </div>
 
-      {/* Chaveamento Completo */}
-      <div className="bracket-grid">
-        <div className="bracket-column">
-          <h3 className="bracket-col-title">Quartas de Final</h3>
-          <div className="bracket-col-matches">
-            {quarterfinals.map((m) => (
-              <BracketMatch
-                key={m.id}
-                match={m}
-                playerTeamId={tournament.playerTeamId}
-                playerKit={tournament.playerKit}
-                championTeamId={tournament.championTeamId}
-                isNextPlayerMatch={false}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="bracket-column">
-          <h3 className="bracket-col-title">Semifinal</h3>
-          <div className="bracket-col-matches is-spaced">
-            {semifinals.map((m) => (
-              <BracketMatch
-                key={m.id}
-                match={m}
-                playerTeamId={tournament.playerTeamId}
-                playerKit={tournament.playerKit}
-                championTeamId={tournament.championTeamId}
-                isNextPlayerMatch={false}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="bracket-column">
-          <h3 className="bracket-col-title">Grande Final</h3>
-          <div className="bracket-col-matches is-centered">
-            {finalMatch && (
-              <BracketMatch
-                match={finalMatch}
-                playerTeamId={tournament.playerTeamId}
-                playerKit={tournament.playerKit}
-                championTeamId={tournament.championTeamId}
-                isNextPlayerMatch={false}
-              />
-            )}
-          </div>
-        </div>
-      </div>
+      <BracketGrid tournament={tournament} />
 
       <div className="setup-actions tournament-footer-actions">
         <button type="button" className="btn btn-large" onClick={onBackToMenu}>

@@ -1,5 +1,5 @@
-import { FIELD, FIELD_HEIGHT, FIELD_WIDTH, PIECE_RADIUS } from './config';
-import type { Team, Vec } from './types';
+import type { Team, Vec } from '../types';
+import { FIELD, FIELD_HEIGHT, FIELD_WIDTH, PIECE_RADIUS } from './clubs';
 
 export type FormationId = '2-1-1' | '1-2-1' | '1-1-2' | '3-0-1' | '2-0-2';
 

@@ -1,4 +1,4 @@
-import type { Club, KitDesign, MatchSelections, Team, Vec } from './types';
+import type { Club, KitDesign, MatchSelections, Team, Vec } from '../types';
 
 // Dimensões lógicas do canvas (o canvas é escalado via CSS).
 export const CANVAS_WIDTH = 1000;
@@ -338,21 +338,7 @@ export function getKitDesign(sel: { clubId: string; kit: 1 | 2 }): KitDesign {
   return getClub(sel.clubId).kits[sel.kit];
 }
 
-/** Formação de saída do time que defende o lado esquerdo (Time 1). */
-export const LEFT_FORMATION: Vec[] = [
-  { x: FIELD.left + 45, y: CENTER.y },
-  { x: FIELD.left + 190, y: CENTER.y - 110 },
-  { x: FIELD.left + 190, y: CENTER.y + 110 },
-  { x: CENTER.x - 140, y: CENTER.y - 70 },
-  { x: CENTER.x - 140, y: CENTER.y + 70 },
-];
-
-/** Formação espelhada para o time que defende o lado direito (Time 2). */
-export const RIGHT_FORMATION: Vec[] = LEFT_FORMATION.map((p) => ({
-  x: 2 * CENTER.x - p.x,
-  y: p.y,
-}));
-
 export function otherTeam(team: Team): Team {
   return team === 'black' ? 'blue' : 'black';
 }
+

@@ -4,6 +4,7 @@ import {
   BALL_RADIUS,
   BOUNDS_RESTITUTION,
   CENTER,
+  DEFAULT_FORMATIONS,
   FIELD,
   FIELD_WIDTH,
   GOAL_BOTTOM,
@@ -21,13 +22,12 @@ import {
   TIMESTEP,
   WALL_RESTITUTION,
   WALL_THICKNESS,
-} from './config';
-import {
-  DEFAULT_FORMATIONS,
-  type MatchFormations,
   resolveFormationPositions,
-} from './formations';
-import type { Team, Vec, WorldSnapshot } from './types';
+  type MatchFormations,
+  type Team,
+  type Vec,
+} from '../../../core';
+import type { WorldSnapshot } from '../types';
 
 const { Engine, Bodies, Body, Composite } = Matter;
 
@@ -323,3 +323,4 @@ export class PhysicsWorld {
     this.stillFrames = 0;
   }
 }
+

@@ -14,8 +14,10 @@ import {
   PENALTY_AREA,
   PIECE_RADIUS,
   POST_RADIUS,
-} from './config';
-import type { AimState, DrawState, KitDesign, PieceState, Vec } from './types';
+  type KitDesign,
+  type Vec,
+} from '../../../core';
+import type { AimState, DrawState, PieceState } from '../types';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -345,3 +347,4 @@ function dot(ctx: Ctx, p: Vec, r: number): void {
   ctx.fillStyle = LINE_COLOR;
   ctx.fill();
 }
+

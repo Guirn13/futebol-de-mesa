@@ -1,5 +1,5 @@
-import { CLUBS, GOALS_TO_WIN, getClub } from '../../game/config';
-import type { Tournament, TournamentMatch, TournamentPhase } from './types';
+import { CLUBS, GOALS_TO_WIN, getClub } from '../../../core';
+import type { Tournament, TournamentMatch, TournamentPhase } from '../types';
 
 function shuffle<T>(items: readonly T[]): T[] {
   const arr = [...items];
