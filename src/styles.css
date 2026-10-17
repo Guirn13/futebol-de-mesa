@@ -305,9 +305,9 @@ body,
   /* Controles: cartão de menu com ações empilhadas */
   .controls {
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 4px;
-    flex: 1;
+    flex: 0 0 auto;
     min-height: 0;
   }
 
