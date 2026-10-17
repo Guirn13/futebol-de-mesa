@@ -19,12 +19,8 @@ body,
 #root {
   margin: 0;
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   background: var(--bg);
-  overscroll-behavior: none;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 /* Ícones vetoriais SVG */
@@ -39,18 +35,20 @@ body,
   height: 14px;
 }
 
-/* Layout minimalista centralizado sem bordas brancas */
+/* Layout do Menu (normal, rolável e sem corte lateral) */
 .app {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: var(--app-height);
-  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px 20px;
   background: var(--bg);
 }
 
+/* Layout exclusivo da Partida: fixo, sem zoom/scroll e respeitando a barra do navegador */
 .app-game {
   position: fixed;
   top: var(--vv-top);
@@ -58,16 +56,19 @@ body,
   right: 0;
   height: var(--app-height);
   min-height: 0;
+  padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   overflow: hidden;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-/* Barra superior unificada (placar + controles) */
+/* Barra superior da partida: placar centralizado e botões à direita sem sobrepor */
 .top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   width: min(calc(100vw - 32px), calc((var(--app-height) - 70px) * 1.5625));
   max-width: 100%;
   flex-shrink: 0;
@@ -75,22 +76,25 @@ body,
 
 /* Título / Placar */
 .scoreboard {
-  text-align: left;
+  flex: 1;
   min-width: 0;
+  text-align: left;
 }
 
 .score-title {
-  display: inline-flex;
+  display: flex;
   justify-content: flex-start;
   align-items: center;
-  white-space: nowrap;
+  flex-wrap: nowrap;
   gap: 10px;
   margin: 0;
   color: var(--accent);
-  font-size: clamp(0.88rem, 2vw, 1.4rem);
+  font-size: clamp(0.82rem, 1.9vw, 1.35rem);
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .team {
@@ -98,6 +102,8 @@ body,
   padding-bottom: 2px;
   border-bottom: 2px solid transparent;
   transition: opacity 0.2s, border-color 0.2s;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .team-black {
@@ -116,10 +122,12 @@ body,
 .team-score {
   color: #ffffff;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .score-sep {
   opacity: 0.7;
+  flex-shrink: 0;
 }
 
 /* Campo */
@@ -338,7 +346,7 @@ body,
 /* Cartões de seleção de time */
 .selectors-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
   gap: 18px;
   margin-bottom: 22px;
   text-align: left;
@@ -593,106 +601,39 @@ body,
   }
 }
 
-/* Celular na horizontal (landscape): aproveita 100% da área visível sem ficar atrás da barra de URL */
+/* Celular na horizontal (landscape): aplica somente durante a partida (.app-game) */
 @media (max-height: 520px) and (orientation: landscape) {
-  .app {
+  .app-game {
+    justify-content: flex-end;
     gap: 4px;
-    padding: max(6px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    padding-top: max(48px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
   }
 
-  .app:not(.app-game) {
-    justify-content: flex-start;
-    overflow-y: auto;
+  .app-game .top-bar {
+    width: min(calc(100vw - 32px), calc((var(--app-height) - 96px) * 1.5625));
+    gap: 10px;
   }
 
-  .top-bar {
-    width: min(calc(100vw - 28px), calc((var(--app-height) - 46px) * 1.5625));
-    gap: 8px;
+  .app-game .score-title {
+    font-size: clamp(0.72rem, 1.8vw, 0.88rem);
+    gap: 6px;
   }
 
-  .score-title {
-    font-size: clamp(0.76rem, 2.2vw, 0.92rem);
-    gap: 7px;
+  .app-game .board {
+    width: min(calc(100vw - 32px), calc((var(--app-height) - 96px) * 1.5625));
   }
 
-  .board {
-    width: min(calc(100vw - 28px), calc((var(--app-height) - 46px) * 1.5625));
-  }
-
-  .controls {
+  .app-game .controls {
     gap: 6px;
     flex-shrink: 0;
   }
 
-  .btn {
-    font-size: 0.68rem;
-    padding: 4px 9px;
+  .app-game .btn {
+    font-size: 0.65rem;
+    padding: 4px 8px;
     white-space: nowrap;
-  }
-
-  /* Menu compacto na horizontal no celular */
-  .menu {
-    padding: 4px;
-  }
-
-  .menu-header {
-    margin-bottom: 8px;
-  }
-
-  .menu-matchup {
-    font-size: 1.05rem;
-    margin-bottom: 2px;
-  }
-
-  .menu-subtitle {
-    font-size: 0.74rem;
-  }
-
-  .mode-toggle {
-    margin-bottom: 8px;
-    padding: 3px;
-  }
-
-  .mode-btn {
-    font-size: 0.74rem;
-    padding: 5px 11px;
-  }
-
-  .selectors-row {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-
-  .selector-card {
-    padding: 9px 10px;
-    gap: 8px;
-  }
-
-  .selector-header {
-    padding-bottom: 6px;
-  }
-
-  .club-grid {
-    gap: 4px;
-  }
-
-  .club-btn {
-    padding: 5px 7px;
-    font-size: 0.72rem;
-    gap: 6px;
-  }
-
-  .kit-btn {
-    padding: 6px 8px;
-  }
-
-  .kit-btn-desc {
-    font-size: 0.68rem;
-  }
-
-  .btn-large {
-    font-size: 0.82rem;
-    padding: 9px 24px;
   }
 }
