@@ -62,48 +62,50 @@ export function MatchScreen({
     <>
       <RotateDevicePrompt />
 
-      <div className="top-bar">
-        <Scoreboard
-          score={score}
-          currentTeam={currentTeam}
-          phase={phase}
-          mode={mode}
-          selections={selections}
-          remainingSeconds={remainingSeconds}
-          isOvertime={isOvertime}
-        />
-        <GameControls
-          isTournament={mode === 'tournament'}
-          onNewMatch={onNewMatch}
-          onMenu={onRequestLeave}
-        />
-      </div>
+      <div className="match-layout">
+        <div className="board">
+          <GameCanvas
+            world={world}
+            phase={phase}
+            currentTeam={currentTeam}
+            isCpuTurn={isCpuTurn}
+            kits={kits}
+            onShot={onShot}
+            onSettled={onSettled}
+            onGoal={onGoal}
+          />
 
-      <div className="board">
-        <GameCanvas
-          world={world}
-          phase={phase}
-          currentTeam={currentTeam}
-          isCpuTurn={isCpuTurn}
-          kits={kits}
-          onShot={onShot}
-          onSettled={onSettled}
-          onGoal={onGoal}
-        />
+          <MatchOverlays
+            phase={phase}
+            lastScorer={lastScorer}
+            winner={winner}
+            score={score}
+            isOvertime={isOvertime}
+            mode={mode}
+            selections={selections}
+            isPlayerTournamentChampion={isPlayerTournamentChampion}
+            onNewMatch={onNewMatch}
+            onOpenFormationModal={onOpenFormationModal}
+            onReturnToBracket={onReturnToBracket}
+          />
+        </div>
 
-        <MatchOverlays
-          phase={phase}
-          lastScorer={lastScorer}
-          winner={winner}
-          score={score}
-          isOvertime={isOvertime}
-          mode={mode}
-          selections={selections}
-          isPlayerTournamentChampion={isPlayerTournamentChampion}
-          onNewMatch={onNewMatch}
-          onOpenFormationModal={onOpenFormationModal}
-          onReturnToBracket={onReturnToBracket}
-        />
+        <aside className="match-sidebar">
+          <Scoreboard
+            score={score}
+            currentTeam={currentTeam}
+            phase={phase}
+            mode={mode}
+            selections={selections}
+            remainingSeconds={remainingSeconds}
+            isOvertime={isOvertime}
+          />
+          <GameControls
+            isTournament={mode === 'tournament'}
+            onNewMatch={onNewMatch}
+            onMenu={onRequestLeave}
+          />
+        </aside>
       </div>
 
       <ConfirmLeaveModal

@@ -11,8 +11,6 @@ import {
   GOAL_DEPTH,
   GOAL_TOP,
   GOAL_WIDTH,
-  MAX_DRAG,
-  MIN_DRAG,
   PENALTY_AREA,
   PIECE_RADIUS,
   POST_RADIUS,
@@ -222,9 +220,7 @@ function drawPiece(
     ctx.fill();
   }
 
-  const isLightBadge = kit.pattern === 'solid' && kit.colors[0] === '#f5f5f7';
-  const defaultNumColor = piece.team === 'black' ? '#ffb000' : '#ffffff';
-  ctx.fillStyle = isLightBadge ? kit.numberColor : defaultNumColor;
+  ctx.fillStyle = kit.numberColor;
   ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -278,33 +274,12 @@ function drawBall(ctx: Ctx, ball: Vec): void {
   ctx.stroke();
 }
 
-function rubberband(overshoot: number, dimension: number, constant = 0.55): number {
-  return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
-}
-
 function drawDragLine(ctx: Ctx, aim: AimState): void {
-  const dx = aim.to.x - aim.from.x;
-  const dy = aim.to.y - aim.from.y;
-  const rawLen = Math.hypot(dx, dy);
-  if (rawLen < 1) return;
-
-  const effectiveLen =
-    rawLen > MAX_DRAG
-      ? MAX_DRAG + rubberband(rawLen - MAX_DRAG, MAX_DRAG)
-      : rawLen;
-  const endPoint: Vec = {
-    x: aim.from.x + (dx / rawLen) * effectiveLen,
-    y: aim.from.y + (dy / rawLen) * effectiveLen,
-  };
-
   ctx.save();
   ctx.setLineDash([4, 5]);
-  ctx.strokeStyle =
-    rawLen < MIN_DRAG
-      ? 'rgba(255, 255, 255, 0.22)'
-      : 'rgba(255, 255, 255, 0.48)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
   ctx.lineWidth = 1.5;
-  line(ctx, aim.from, endPoint);
+  line(ctx, aim.from, aim.to);
   ctx.restore();
 }
 
@@ -312,7 +287,7 @@ function drawAimArrow(ctx: Ctx, aim: AimState): void {
   const dx = aim.from.x - aim.to.x;
   const dy = aim.from.y - aim.to.y;
   const len = Math.hypot(dx, dy);
-  if (len < MIN_DRAG) return;
+  if (len < 1) return;
   const ux = dx / len;
   const uy = dy / len;
 

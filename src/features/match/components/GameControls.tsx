@@ -20,7 +20,7 @@ export function GameControls({
   const { isSupported, isFullscreen, toggleFullscreen } = useFullscreen();
 
   return (
-    <div className="controls">
+    <div className="controls sidebar-card">
       {isSupported && (
         <button
           type="button"

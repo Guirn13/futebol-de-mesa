@@ -68,30 +68,36 @@ body,
   -webkit-user-select: none;
 }
 
-/* Barra superior da partida: placar centralizado e botões à direita sem sobrepor */
-.top-bar {
-  display: flex;
+/* Layout da partida (web): placar e botões em uma barra acima do campo, como o layout original */
+.match-layout {
+  --board-w: min(calc(100vw - 32px), calc((var(--app-height) - 70px) * 1.5625));
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto 1fr auto;
+  grid-template-areas:
+    'title timer . controls'
+    'board board board board';
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: min(calc(100vw - 32px), calc((var(--app-height) - 70px) * 1.5625));
+  column-gap: 16px;
+  row-gap: 8px;
+  width: var(--board-w);
   max-width: 100%;
-  flex-shrink: 0;
+}
+
+/* Wrappers sem caixa própria no web: os filhos entram direto na grade */
+.match-sidebar,
+.scoreboard {
+  display: contents;
 }
 
 /* Título / Placar */
-.scoreboard {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-}
-
 .score-title {
+  grid-area: title;
   display: flex;
   justify-content: flex-start;
   align-items: center;
   flex-wrap: nowrap;
   gap: 10px;
+  min-width: 0;
   margin: 0;
   color: var(--accent);
   font-size: clamp(0.82rem, 1.9vw, 1.35rem);
@@ -124,6 +130,13 @@ body,
   border-bottom-color: currentColor;
 }
 
+.score-digits {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .team-score {
   color: #ffffff;
   font-variant-numeric: tabular-nums;
@@ -135,8 +148,15 @@ body,
   flex-shrink: 0;
 }
 
+/* Cronômetro */
+.timer-card {
+  grid-area: timer;
+  display: flex;
+  align-items: center;
+  font-size: clamp(0.82rem, 1.9vw, 1.35rem);
+}
+
 .match-timer {
-  margin-left: 6px;
   padding: 3px 9px;
   border-radius: 6px;
   background: #232323;
@@ -146,6 +166,7 @@ body,
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.05em;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -177,10 +198,146 @@ body,
 
 /* Campo */
 .board {
+  grid-area: board;
   position: relative;
-  width: min(calc(100vw - 32px), calc((var(--app-height) - 70px) * 1.5625));
+  width: var(--board-w);
   min-width: 260px;
   aspect-ratio: 1000 / 640;
+}
+
+/* Controles discretos */
+.controls {
+  grid-area: controls;
+  display: flex;
+  gap: 12px;
+}
+
+/* Mobile e telas pequenas: campo à esquerda e coluna lateral (placar, tempo e menu) à direita */
+@media (max-width: 920px), (max-height: 520px) {
+  .match-layout {
+    --sidebar-w: clamp(150px, 21vw, 250px);
+    --layout-gap: clamp(8px, 1.4vw, 16px);
+    --board-w: min(
+      calc(100vw - 32px - var(--sidebar-w) - var(--layout-gap)),
+      calc((var(--app-height) - 16px) * 1.5625)
+    );
+    display: flex;
+    align-items: stretch;
+    gap: var(--layout-gap);
+    width: auto;
+  }
+
+  .match-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-gap);
+    width: var(--sidebar-w);
+    min-height: 0;
+    flex-shrink: 0;
+  }
+
+  /* Cartão base da coluna lateral */
+  .sidebar-card {
+    background: #212121;
+    border: 1px solid #2d2d2d;
+    border-top-color: #383838;
+    border-radius: 12px;
+    padding: clamp(10px, 1.4vw, 16px);
+  }
+
+  .score-title {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    font-size: clamp(0.72rem, 1.2vw, 0.95rem);
+    text-align: center;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .team {
+    justify-self: center;
+    min-width: 0;
+    max-width: 100%;
+    padding-bottom: 4px;
+    line-height: 1.15;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
+  .score-digits {
+    align-items: baseline;
+    gap: 6px;
+    font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+    white-space: nowrap;
+  }
+
+  .score-sep {
+    opacity: 1;
+    color: #9e9e9e;
+    font-size: 0.6em;
+  }
+
+  .timer-card {
+    justify-content: center;
+    font-size: inherit;
+  }
+
+  .match-timer {
+    padding: 0;
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: clamp(1.1rem, 2.4vw, 1.9rem);
+    letter-spacing: 0.04em;
+  }
+
+  .match-timer.is-low {
+    color: #ff6b6b;
+  }
+
+  .match-timer.is-overtime {
+    background: none;
+    color: var(--accent);
+    font-size: clamp(0.8rem, 1.5vw, 1.15rem);
+  }
+
+  /* Controles: cartão de menu com ações empilhadas */
+  .controls {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .controls .btn {
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    background: transparent;
+    border-color: transparent;
+    color: #d6d6d6;
+    font-size: clamp(0.7rem, 1.1vw, 0.88rem);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .controls .btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: transparent;
+    color: #ffffff;
+  }
+
+  .controls .btn-primary {
+    color: var(--accent);
+  }
+
+  .controls .btn-primary:hover {
+    background: rgba(255, 176, 0, 0.12);
+    color: var(--accent);
+  }
 }
 
 /* Aviso para girar o celular quando estiver em pé (portrait) */
@@ -240,12 +397,6 @@ body,
 
 .overlay-goal .overlay-card p {
   margin: 0;
-}
-
-/* Controles discretos */
-.controls {
-  display: flex;
-  gap: 12px;
 }
 
 .btn {
@@ -1434,34 +1585,56 @@ body,
 /* Celular na horizontal (landscape): aplica somente durante a partida (.app-game) */
 @media (max-height: 520px) and (orientation: landscape) {
   .app-game {
-    justify-content: flex-end;
+    justify-content: center;
     gap: 4px;
-    padding-top: max(48px, env(safe-area-inset-top));
+    padding-top: max(10px, env(safe-area-inset-top));
     padding-bottom: max(10px, env(safe-area-inset-bottom));
     padding-left: max(16px, env(safe-area-inset-left));
     padding-right: max(16px, env(safe-area-inset-right));
   }
 
-  .app-game .top-bar {
-    width: min(calc(100vw - 32px), calc((var(--app-height) - 96px) * 1.5625));
-    gap: 10px;
+  .app-game .match-layout {
+    --sidebar-w: clamp(130px, 22vw, 190px);
+    --layout-gap: 8px;
+    --board-w: min(
+      calc(100vw - 32px - var(--sidebar-w) - var(--layout-gap)),
+      calc((var(--app-height) - 20px) * 1.5625)
+    );
+  }
+
+  .app-game .sidebar-card {
+    padding: 8px;
+    border-radius: 10px;
   }
 
   .app-game .score-title {
-    font-size: clamp(0.72rem, 1.8vw, 0.88rem);
-    gap: 6px;
+    font-size: 0.7rem;
+    gap: 4px;
   }
 
-  .app-game .board {
-    width: min(calc(100vw - 32px), calc((var(--app-height) - 96px) * 1.5625));
+  .app-game .score-digits {
+    font-size: 1.2rem;
+  }
+
+  .app-game .match-timer {
+    font-size: 1.05rem;
+  }
+
+  .app-game .match-timer.is-overtime {
+    font-size: 0.75rem;
   }
 
   .app-game .controls {
-    gap: 6px;
-    flex-shrink: 0;
+    gap: 2px;
   }
 
-  .app-game .btn {
+  .app-game .controls .btn {
+    font-size: 0.65rem;
+    padding: 6px 8px;
+    gap: 8px;
+  }
+
+  .app-game .overlay .btn {
     font-size: 0.65rem;
     padding: 4px 8px;
     white-space: nowrap;

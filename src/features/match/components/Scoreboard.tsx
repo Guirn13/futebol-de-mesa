@@ -41,25 +41,29 @@ export function Scoreboard({
 
   return (
     <header className="scoreboard">
-      <h1 className="score-title">
-        <span className={`team team-black ${turnClass('black')}`}>
+      <h1 className="score-title sidebar-card">
+        <span className={`team team-black ${turnClass('black')}`} title={clubBlack.name}>
           <span className="name-full">{clubBlack.name}</span>
           <span className="name-short">{clubBlack.shortName}</span>
         </span>
-        <span className="team-score">{score.black}</span>
-        <span className="score-sep">X</span>
-        <span className="team-score">{score.blue}</span>
-        <span className={`team team-blue ${turnClass('blue')}`}>
+        <span className="score-digits">
+          <span className="team-score">{score.black}</span>
+          <span className="score-sep">X</span>
+          <span className="team-score">{score.blue}</span>
+        </span>
+        <span className={`team team-blue ${turnClass('blue')}`} title={blueFull}>
           <span className="name-full">{blueFull}</span>
           <span className="name-short">{blueShort}</span>
         </span>
+      </h1>
+      <div className="timer-card sidebar-card">
         <span
           className={`match-timer ${timerStateClass}`}
           title={isOvertime ? 'Tempo Extra: quem marcar vence' : 'Tempo restante'}
         >
           {isOvertime ? 'TEMPO EXTRA' : formatClock(remainingSeconds)}
         </span>
-      </h1>
+      </div>
     </header>
   );
 }
