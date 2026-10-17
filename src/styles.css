@@ -130,6 +130,21 @@ body,
   flex-shrink: 0;
 }
 
+/* Nome completo no desktop e sigla (CAM, CRU, VAS...) no mobile */
+.name-short {
+  display: none;
+}
+
+@media (max-width: 920px), (max-height: 520px) {
+  .name-full {
+    display: none;
+  }
+
+  .name-short {
+    display: inline;
+  }
+}
+
 /* Campo */
 .board {
   position: relative;

@@ -85,6 +85,7 @@ export const CLUBS: Club[] = [
   {
     id: 'atletico-mg',
     name: 'Atlético Mineiro',
+    shortName: 'CAM',
     headerColor: '#ffb000',
     kits: {
       1: {
@@ -108,6 +109,7 @@ export const CLUBS: Club[] = [
   {
     id: 'flamengo',
     name: 'Flamengo',
+    shortName: 'FLA',
     headerColor: '#ff3b3b',
     kits: {
       1: {
@@ -131,6 +133,7 @@ export const CLUBS: Club[] = [
   {
     id: 'palmeiras',
     name: 'Palmeiras',
+    shortName: 'PAL',
     headerColor: '#2ee67a',
     kits: {
       1: {
@@ -154,6 +157,7 @@ export const CLUBS: Club[] = [
   {
     id: 'corinthians',
     name: 'Corinthians',
+    shortName: 'COR',
     headerColor: '#ffffff',
     kits: {
       1: {
@@ -177,6 +181,7 @@ export const CLUBS: Club[] = [
   {
     id: 'cruzeiro',
     name: 'Cruzeiro',
+    shortName: 'CRU',
     headerColor: '#5b8cff',
     kits: {
       1: {
@@ -200,6 +205,7 @@ export const CLUBS: Club[] = [
   {
     id: 'sao-paulo',
     name: 'São Paulo FC',
+    shortName: 'SAO',
     headerColor: '#ff4d4d',
     kits: {
       1: {
@@ -223,6 +229,7 @@ export const CLUBS: Club[] = [
   {
     id: 'santos',
     name: 'Santos FC',
+    shortName: 'SAN',
     headerColor: '#ffd23c',
     kits: {
       1: {
@@ -246,6 +253,7 @@ export const CLUBS: Club[] = [
   {
     id: 'gremio',
     name: 'Grêmio',
+    shortName: 'GRE',
     headerColor: '#38b6ff',
     kits: {
       1: {
@@ -269,6 +277,7 @@ export const CLUBS: Club[] = [
   {
     id: 'internacional',
     name: 'Internacional',
+    shortName: 'INT',
     headerColor: '#ff3b3b',
     kits: {
       1: {
@@ -292,6 +301,7 @@ export const CLUBS: Club[] = [
   {
     id: 'vasco',
     name: 'Vasco da Gama',
+    shortName: 'VAS',
     headerColor: '#ffffff',
     kits: {
       1: {
@@ -315,7 +325,7 @@ export const CLUBS: Club[] = [
 ];
 
 export const DEFAULT_SELECTIONS: MatchSelections = {
-  black: { clubId: 'vasco', kit: 1 },
+  black: { clubId: 'atletico-mg', kit: 1 },
   blue: { clubId: 'cruzeiro', kit: 1 },
 };
 

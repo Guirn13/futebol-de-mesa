@@ -30,6 +30,7 @@ export interface KitDesign {
 export interface Club {
   id: string;
   name: string;
+  shortName: string;
   headerColor: string;
   kits: {
     1: KitDesign;

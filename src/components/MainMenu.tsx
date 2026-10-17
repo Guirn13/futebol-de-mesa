@@ -185,7 +185,10 @@ function TeamSelectorCard({
           )}
         </div>
         <div className="selector-current">
-          <span className="selector-club-name">{club.name}</span>
+          <span className="selector-club-name">
+            <span className="name-full">{club.name}</span>
+            <span className="name-short">{club.shortName}</span>
+          </span>
           <KitBadge kit={currentKit} size="lg" />
         </div>
       </div>
@@ -206,7 +209,10 @@ function TeamSelectorCard({
               }}
             >
               <KitBadge kit={c.kits[selection.kit]} size="sm" />
-              <span className="club-btn-name">{c.name}</span>
+              <span className="club-btn-name">
+                <span className="name-full">{c.name}</span>
+                <span className="name-short">{c.shortName}</span>
+              </span>
             </button>
           );
         })}
@@ -255,13 +261,19 @@ export function MainMenu({
         <div className="menu-matchup">
           <div className="matchup-side matchup-left">
             <KitBadge kit={club1.kits[selections.black.kit]} size="lg" />
-            <span className="team-black">{club1.name}</span>
+            <span className="team-black">
+              <span className="name-full">{club1.name}</span>
+              <span className="name-short">{club1.shortName}</span>
+            </span>
           </div>
           <span className="matchup-vs">
             <span>VS</span>
           </span>
           <div className="matchup-side matchup-right">
-            <span className="team-blue">{club2.name}</span>
+            <span className="team-blue">
+              <span className="name-full">{club2.name}</span>
+              <span className="name-short">{club2.shortName}</span>
+            </span>
             <KitBadge kit={club2.kits[selections.blue.kit]} size="lg" />
           </div>
         </div>

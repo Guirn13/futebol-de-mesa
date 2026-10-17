@@ -14,16 +14,23 @@ export function Scoreboard({ score, currentTeam, phase, mode, selections }: Scor
   const showScore = score.black > 0 || score.blue > 0;
   const clubBlack = getClub(selections.black.clubId);
   const clubBlue = getClub(selections.blue.clubId);
-  const blueLabel = mode === 'cpu' ? `${clubBlue.name} (CPU)` : clubBlue.name;
+  const blueFull = mode === 'cpu' ? `${clubBlue.name} (CPU)` : clubBlue.name;
+  const blueShort = mode === 'cpu' ? `${clubBlue.shortName} (CPU)` : clubBlue.shortName;
 
   return (
     <header className="scoreboard">
       <h1 className="score-title">
-        <span className={`team team-black ${turnClass('black')}`}>{clubBlack.name}</span>
+        <span className={`team team-black ${turnClass('black')}`}>
+          <span className="name-full">{clubBlack.name}</span>
+          <span className="name-short">{clubBlack.shortName}</span>
+        </span>
         {showScore && <span className="team-score">{score.black}</span>}
         <span className="score-sep">X</span>
         {showScore && <span className="team-score">{score.blue}</span>}
-        <span className={`team team-blue ${turnClass('blue')}`}>{blueLabel}</span>
+        <span className={`team team-blue ${turnClass('blue')}`}>
+          <span className="name-full">{blueFull}</span>
+          <span className="name-short">{blueShort}</span>
+        </span>
       </h1>
     </header>
   );
