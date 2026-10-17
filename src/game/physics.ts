@@ -10,13 +10,11 @@ import {
   GOAL_DEPTH,
   GOAL_TOP,
   GOAL_WIDTH,
-  LEFT_FORMATION,
   MAX_BALL_SPEED,
   PICK_TOLERANCE,
   PIECE_PHYSICS,
   PIECE_RADIUS,
   POST_RADIUS,
-  RIGHT_FORMATION,
   SETTLE_FRAMES,
   STOP_SPEED,
   SUBSTEPS,
@@ -24,6 +22,11 @@ import {
   WALL_RESTITUTION,
   WALL_THICKNESS,
 } from './config';
+import {
+  DEFAULT_FORMATIONS,
+  type MatchFormations,
+  resolveFormationPositions,
+} from './formations';
 import type { Team, Vec, WorldSnapshot } from './types';
 
 const { Engine, Bodies, Body, Composite } = Matter;
@@ -176,10 +179,12 @@ export class PhysicsWorld {
   private engine: Matter.Engine;
   private ball: Matter.Body;
   private pieces: PieceBody[] = [];
+  private formations: MatchFormations = { ...DEFAULT_FORMATIONS };
   private moving = false;
   private stillFrames = 0;
 
-  constructor() {
+  constructor(initialFormations: MatchFormations = DEFAULT_FORMATIONS) {
+    this.formations = { ...initialFormations };
     this.engine = Engine.create({ gravity: { x: 0, y: 0, scale: 0 } });
     this.engine.positionIterations = 10;
     this.engine.velocityIterations = 8;
@@ -193,12 +198,10 @@ export class PhysicsWorld {
     });
     Composite.add(this.engine.world, this.ball);
 
-    const teams: [Team, Vec[]][] = [
-      ['black', LEFT_FORMATION],
-      ['blue', RIGHT_FORMATION],
-    ];
-    for (const [team, formation] of teams) {
-      formation.forEach((pos, i) => {
+    const teams: Team[] = ['black', 'blue'];
+    for (const team of teams) {
+      const positions = resolveFormationPositions(this.formations[team], team);
+      positions.forEach((pos, i) => {
         const body = Bodies.circle(pos.x, pos.y, PIECE_RADIUS, {
           ...PIECE_PHYSICS,
           inertia: Infinity,
@@ -216,11 +219,24 @@ export class PhysicsWorld {
     return this.moving;
   }
 
-  /** Reposiciona peças e bola para a saída de bola. */
-  resetPositions(): void {
+  /** Define as formações dos dois times e reposiciona os corpos físicos no campo. */
+  setFormations(formations: MatchFormations): void {
+    this.formations = { ...formations };
+    this.resetPositions();
+  }
+
+  /** Reposiciona peças e bola para a saída de bola usando as formações selecionadas. */
+  resetPositions(formations?: MatchFormations): void {
+    if (formations) {
+      this.formations = { ...formations };
+    }
+    const blackPositions = resolveFormationPositions(this.formations.black, 'black');
+    const bluePositions = resolveFormationPositions(this.formations.blue, 'blue');
+
     for (const piece of this.pieces) {
-      const formation = piece.team === 'black' ? LEFT_FORMATION : RIGHT_FORMATION;
-      Body.setPosition(piece.body, formation[piece.number - 1]);
+      const positions = piece.team === 'black' ? blackPositions : bluePositions;
+      const target = positions[piece.number - 1] ?? positions[0];
+      Body.setPosition(piece.body, target);
       setVelocity(piece.body, { x: 0, y: 0 });
     }
     Body.setPosition(this.ball, CENTER);

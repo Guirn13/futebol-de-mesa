@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FormationModal } from '../components/FormationSelector';
 import { GameCanvas } from '../components/GameCanvas';
 import {
   GameControls,
@@ -18,6 +19,11 @@ import {
   getKitDesign,
   otherTeam,
 } from '../game/config';
+import {
+  DEFAULT_FORMATIONS,
+  type FormationId,
+  type MatchFormations,
+} from '../game/formations';
 import { PhysicsWorld } from '../game/physics';
 import type { GameMode, MatchSelections, Phase, Score, Team, TeamSelection } from '../game/types';
 
@@ -33,8 +39,11 @@ export default function App() {
   const [lastScorer, setLastScorer] = useState<Team | null>(null);
   const [winner, setWinner] = useState<Team | null>(null);
   const [selections, setSelections] = useState<MatchSelections>(DEFAULT_SELECTIONS);
+  const [formations, setFormations] = useState<MatchFormations>(DEFAULT_FORMATIONS);
+  const [formationModalOpen, setFormationModalOpen] = useState(false);
+  const [formationTargetTeam, setFormationTargetTeam] = useState<Team | null>(null);
 
-  const [world] = useState(() => new PhysicsWorld());
+  const [world] = useState(() => new PhysicsWorld(DEFAULT_FORMATIONS));
   const scoreRef = useRef<Score>(EMPTY_SCORE);
   const goalTimer = useRef<number | undefined>(undefined);
   const cpuTimer = useRef<number | undefined>(undefined);
@@ -68,16 +77,57 @@ export default function App() {
     });
   }, []);
 
+  const handleModeChange = useCallback(
+    (nextMode: GameMode) => {
+      setMode(nextMode);
+      if (nextMode === 'cpu') {
+        setFormations((prev) => {
+          const next = { ...prev, blue: DEFAULT_FORMATIONS.blue };
+          world.resetPositions(next);
+          return next;
+        });
+      }
+    },
+    [world],
+  );
+
+  const handleSelectFormation = useCallback(
+    (team: Team, formationId: FormationId) => {
+      if (mode === 'cpu' && team === 'blue') return;
+      setFormations((prev) => {
+        const next = { ...prev, [team]: formationId };
+        if (!world.isMoving && scoreRef.current.black === 0 && scoreRef.current.blue === 0) {
+          world.resetPositions(next);
+        }
+        return next;
+      });
+    },
+    [mode, world],
+  );
+
+  const openFormationModal = useCallback(
+    (team?: Team) => {
+      if (mode === 'cpu' && team === 'blue') return;
+      setFormationTargetTeam(mode === 'cpu' ? 'black' : (team ?? null));
+      setFormationModalOpen(true);
+    },
+    [mode],
+  );
+
+  const closeFormationModal = useCallback(() => {
+    setFormationModalOpen(false);
+  }, []);
+
   const newMatch = useCallback(() => {
     clearTimers();
-    world.resetPositions();
+    world.resetPositions(formations);
     scoreRef.current = EMPTY_SCORE;
     setScore(EMPTY_SCORE);
     setCurrentTeam(FIRST_TEAM);
     setLastScorer(null);
     setWinner(null);
     setPhase('aiming');
-  }, [clearTimers, world]);
+  }, [clearTimers, formations, world]);
 
   const startGame = () => {
     if (
@@ -93,7 +143,7 @@ export default function App() {
 
   const backToMenu = () => {
     clearTimers();
-    world.resetPositions();
+    world.resetPositions(formations);
     setScreen('menu');
   };
 
@@ -109,7 +159,7 @@ export default function App() {
   const isCpuTurn = mode === 'cpu' && currentTeam === 'blue';
 
   useEffect(() => {
-    if (screen !== 'game' || phase !== 'aiming' || !isCpuTurn) return;
+    if (screen !== 'game' || phase !== 'aiming' || !isCpuTurn || formationModalOpen) return;
 
     cpuTimer.current = window.setTimeout(() => {
       cpuTimer.current = undefined;
@@ -126,7 +176,7 @@ export default function App() {
         cpuTimer.current = undefined;
       }
     };
-  }, [screen, phase, isCpuTurn, world]);
+  }, [screen, phase, isCpuTurn, formationModalOpen, world]);
 
   const handleGoal = useCallback(
     (scorer: Team) => {
@@ -159,10 +209,21 @@ export default function App() {
       <main className="app">
         <MainMenu
           mode={mode}
-          onModeChange={setMode}
+          onModeChange={handleModeChange}
           selections={selections}
+          formations={formations}
           onChange={handleSelectTeam}
+          onOpenFormationModal={openFormationModal}
           onStart={startGame}
+        />
+        <FormationModal
+          isOpen={formationModalOpen}
+          mode={mode}
+          selections={selections}
+          formations={formations}
+          targetTeam={formationTargetTeam}
+          onSelectFormation={handleSelectFormation}
+          onClose={closeFormationModal}
         />
       </main>
     );
@@ -187,7 +248,11 @@ export default function App() {
           mode={mode}
           selections={selections}
         />
-        <GameControls onNewMatch={newMatch} onMenu={backToMenu} />
+        <GameControls
+          onNewMatch={newMatch}
+          onSetup={() => openFormationModal()}
+          onMenu={backToMenu}
+        />
       </div>
 
       <div className="board">
@@ -218,13 +283,35 @@ export default function App() {
               <p>
                 {score.black} × {score.blue}
               </p>
-              <button className="btn btn-primary btn-large" onClick={newMatch}>
-                Nova partida
-              </button>
+              <div className="overlay-actions">
+                <button className="btn btn-primary btn-large" onClick={newMatch}>
+                  Nova partida
+                </button>
+                <button className="btn btn-large" onClick={() => openFormationModal()}>
+                  Escalação
+                </button>
+              </div>
             </div>
           </div>
         )}
       </div>
+
+      <FormationModal
+        isOpen={formationModalOpen}
+        mode={mode}
+        selections={selections}
+        formations={formations}
+        targetTeam={formationTargetTeam}
+        onSelectFormation={(team, id) => {
+          if (mode === 'cpu' && team === 'blue') return;
+          setFormations((prev) => {
+            const next = { ...prev, [team]: id };
+            world.resetPositions(next);
+            return next;
+          });
+        }}
+        onClose={closeFormationModal}
+      />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import { CLUBS, GOALS_TO_WIN, getClub } from "../game/config";
+import type { FormationId, MatchFormations } from "../game/formations";
 import type {
   GameMode,
   KitDesign,
@@ -11,7 +12,9 @@ interface MainMenuProps {
   mode: GameMode;
   onModeChange: (mode: GameMode) => void;
   selections: MatchSelections;
+  formations: MatchFormations;
   onChange: (team: Team, next: TeamSelection) => void;
+  onOpenFormationModal: (team?: Team) => void;
   onStart: () => void;
 }
 
@@ -115,6 +118,27 @@ function IconPlay() {
   );
 }
 
+function IconTactics() {
+  return (
+    <svg
+      className="icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="6" cy="6" r="2.5" />
+      <circle cx="6" cy="18" r="2.5" />
+      <circle cx="18" cy="12" r="2.5" />
+      <path d="M8.5 6h4a3 3 0 0 1 3 3v.5" />
+      <path d="M8.5 18h4a3 3 0 0 0 3-3v-.5" />
+    </svg>
+  );
+}
+
 function KitBadge({
   kit,
   size = "md",
@@ -155,16 +179,20 @@ function TeamSelectorCard({
   isCpu,
   sideClass,
   selection,
+  formationId,
   disabledClubId,
   onSelect,
+  onOpenFormation,
 }: {
   sideLabel: string;
   badgeText?: string;
   isCpu?: boolean;
   sideClass: string;
   selection: TeamSelection;
+  formationId: FormationId;
   disabledClubId: string;
   onSelect: (next: TeamSelection) => void;
+  onOpenFormation: () => void;
 }) {
   const club = getClub(selection.clubId);
   const currentKit = club.kits[selection.kit];
@@ -185,6 +213,17 @@ function TeamSelectorCard({
           )}
         </div>
         <div className="selector-current">
+          {!isCpu && (
+            <button
+              type="button"
+              className="btn-formation-pill"
+              onClick={onOpenFormation}
+              title="Escolher escalação"
+            >
+              <IconTactics />
+              <span>Escalação: {formationId}</span>
+            </button>
+          )}
           <span className="selector-club-name">
             <span className="name-full">{club.name}</span>
             <span className="name-short">{club.shortName}</span>
@@ -249,7 +288,9 @@ export function MainMenu({
   mode,
   onModeChange,
   selections,
+  formations,
   onChange,
+  onOpenFormationModal,
   onStart,
 }: MainMenuProps) {
   const club1 = getClub(selections.black.clubId);
@@ -307,8 +348,10 @@ export function MainMenu({
           sideLabel="Jogador 1"
           sideClass="team-black"
           selection={selections.black}
+          formationId={formations.black}
           disabledClubId={selections.blue.clubId}
           onSelect={(next) => onChange("black", next)}
+          onOpenFormation={() => onOpenFormationModal("black")}
         />
         <TeamSelectorCard
           sideLabel={mode === "cpu" ? "Máquina" : "Jogador 2"}
@@ -316,15 +359,31 @@ export function MainMenu({
           isCpu={mode === "cpu"}
           sideClass="team-blue"
           selection={selections.blue}
+          formationId={formations.blue}
           disabledClubId={selections.black.clubId}
           onSelect={(next) => onChange("blue", next)}
+          onOpenFormation={() => onOpenFormationModal("blue")}
         />
       </div>
 
-      <button className="btn btn-primary btn-large btn-start" onClick={onStart}>
-        <IconPlay />
-        <span>Iniciar Partida</span>
-      </button>
+      <div className="setup-actions">
+        <button
+          type="button"
+          className="btn btn-large"
+          onClick={() => onOpenFormationModal()}
+        >
+          <IconTactics />
+          <span>Escalação</span>
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary btn-large btn-start"
+          onClick={onStart}
+        >
+          <IconPlay />
+          <span>Iniciar Partida</span>
+        </button>
+      </div>
     </div>
   );
 }
