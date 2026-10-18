@@ -53,7 +53,7 @@ function minSegmentClearance(
     const px = p.x - from.x;
     const py = p.y - from.y;
     const proj = px * ux + py * uy;
-    if (proj <= -PIECE_RADIUS * 0.5 || proj >= len + PIECE_RADIUS * 0.5) continue;
+    if (proj <= 0 || proj >= len) continue;
     const perp = Math.abs(px * -uy + py * ux);
     if (perp < minPerp) minPerp = perp;
   }
@@ -112,10 +112,21 @@ function getTacticalPassTargets(
 }
 
 function getBankShotTargets(ball: Vec, targetGoalX: number): Vec[] {
-  const midX = (ball.x + targetGoalX) / 2;
+  const wallRestitution = 0.7;
+  const topWallY = FIELD.top + BALL_RADIUS;
+  const bottomWallY = FIELD.bottom - BALL_RADIUS;
+
+  const topMirrorY = topWallY - (CENTER.y - topWallY) / wallRestitution;
+  const topRatio = (topWallY - ball.y) / (topMirrorY - ball.y);
+  const topBounceX = ball.x + (targetGoalX - ball.x) * topRatio;
+
+  const bottomMirrorY = bottomWallY + (bottomWallY - CENTER.y) / wallRestitution;
+  const bottomRatio = (bottomWallY - ball.y) / (bottomMirrorY - ball.y);
+  const bottomBounceX = ball.x + (targetGoalX - ball.x) * bottomRatio;
+
   return [
-    { x: midX, y: FIELD.top + BALL_RADIUS + 2 },
-    { x: midX, y: FIELD.bottom - BALL_RADIUS - 2 },
+    { x: topBounceX, y: topWallY },
+    { x: bottomBounceX, y: bottomWallY },
   ];
 }
 
@@ -232,10 +243,9 @@ export function computeAIShot(
     }
   }
 
-  // 2. Se não houver chute direto limpo, avalia passes ofensivos, tabelas na borda ou chutão defensivo
+  // 2. Se não houver chute direto limpo (todos bloqueados ou sem ângulo), avalia passes ofensivos, tabelas ou chutão
   const needsTacticalAlternative =
-    !bestPlan ||
-    (difficulty !== 'medium' && bestPlan.score < (difficulty === 'expert' ? 55 : 25));
+    !bestPlan || (difficulty !== 'medium' && bestPlan.score < 0);
 
   if (needsTacticalAlternative) {
     const tacticalTargets = [
