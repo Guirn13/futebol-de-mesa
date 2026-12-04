@@ -2,7 +2,7 @@
 
 Jogo web de futebol de botão com física 2D em tempo real (**Matter.js** + **HTML5 Canvas**), IA adversária, editor de formações táticas e modo torneio eliminatório — construído com **React 18**, **TypeScript** e **Vite**.
 
-🔗 **Jogue online:** [futebol-de-mesa.vercel.app](https://futebol-de-mesa.vercel.app)
+🔗 **Jogue online:** [futebol-de-mesa-tau.vercel.app](https://futebol-de-mesa-tau.vercel.app)
 
 ---
 
@@ -78,7 +78,7 @@ npm run build
 
 ## Demonstração
 
-Acesse e jogue diretamente no navegador em **[futebol-de-mesa.vercel.app](https://futebol-de-mesa.vercel.app)**.
+Acesse e jogue diretamente no navegador em **[futebol-de-mesa-tau.vercel.app](https://futebol-de-mesa-tau.vercel.app)**.
 
 ---
 
